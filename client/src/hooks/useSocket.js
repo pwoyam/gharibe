@@ -84,7 +84,13 @@ export function useSocket() {
         let data;
         try { data = JSON.parse(event.data); } catch { return; }
         switch (data.type) {
-          case "online": setOnlineCount(data.count); break;
+          case "online": {
+            // فرمول: ۱۰ + (تعداد واقعی * ۲) - ۱
+            // اگر کسی آنلاین نبود ۱۰، اگر ۱ نفر بود ۱۱، اگر ۲ نفر بود ۱۳
+            const fakeCount = data.count === 0 ? 10 : 10 + (data.count * 2) - 1;
+            setOnlineCount(fakeCount);
+            break;
+          }
           case "waiting": setStatus("waiting"); setPartnerTyping(false); break;
           case "matched": 
             setStatus("matched"); 
