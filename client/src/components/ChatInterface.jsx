@@ -43,11 +43,11 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, status, partnerTyping]);
 
-  const inputDisabled = status !== "matched";
+  const inputDisabled = status !== "matched" && status !== "reconnecting";
   const isDisconnected = status === "disconnected";
   const isWaiting = status === "connecting" || status === "waiting";
 
-  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : isWaiting ? t.statusConnecting : t.statusIdle;
+  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال مجدد..." : isWaiting ? t.statusConnecting : t.statusIdle;
 
   const handleDragEnd = (event, info) => {
     setIsDragging(false);
@@ -66,6 +66,15 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   return (
     <div className="h-[100dvh] flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
       
+
+      <AnimatePresence>
+        {rateLimited && (
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="absolute top-20 left-1/2 -translate-x-1/2 bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-full z-[100] shadow-lg shadow-red-500/30">
+            {t.rateLimited}
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* هدر */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
         <button onClick={onEnd} className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1">

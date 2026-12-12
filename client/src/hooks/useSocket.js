@@ -1,46 +1,39 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 
-const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8787/ws";
+// رفع باگ P10: بررسی وجود متغیر محیطی در پروداکشن
+const WS_URL = import.meta.env.VITE_WS_URL || (import.meta.env.PROD ? null : "ws://localhost:8787/ws");
+if (import.meta.env.PROD && !WS_URL) {
+  console.error("VITE_WS_URL is not configured! WebSocket will not connect.");
+}
 
 export function useSocket() {
   const wsRef = useRef(null);
+  const messageQueue = useRef([]); // رفع باگ P3: صف پیام
   const reconnectAttempts = useRef(0);
+  const unreadCountRef = useRef(0); // رفع باگ P1: جلوگیری از ریست شدن شمارنده
+
   const [connected, setConnected] = useState(false);
-  const [status, setStatus] = useState("idle");
+  const [status, setStatus] = useState("idle"); // idle | connecting | waiting | matched | disconnected | reconnecting
   const [messages, setMessages] = useState([]);
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
 
-
-  // 📳 تابع لرزش گوشی
-  const triggerHaptic = (type) => {
-    if ("vibrate" in navigator) {
-      if (type === "match") navigator.vibrate([50, 50, 50]);
-      if (type === "message") navigator.vibrate(30);
-    }
-  };
-
-  // 🔔 تغییر عنوان تب در صورت دریافت پیام
-  let unreadCount = 0;
-  const updateTitle = () => {
-    if (document.hidden) {
-      unreadCount++;
-      document.title = `(${unreadCount}) پیام جدید | gharibe`;
-    }
-  };
-
-  // بازگرداندن عنوان به حالت اولیه وقتی کاربر به تب برمی‌گردد
-  const handleVisibilityChange = () => {
-    if (!document.hidden) {
-      unreadCount = 0;
-      document.title = "gharibe — Talk to someone new | غریبه";
-    }
-  };
-
-  document.addEventListener("visibilitychange", handleVisibilityChange);
+  // رفع باگ P1: مدیریت صحیح Event Listener
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        unreadCountRef.current = 0;
+        document.title = "gharibe — Talk to someone new | غریبه";
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
 
   useEffect(() => {
+    if (!WS_URL) return; // اگر آدرس نبود، متصل نشو
+    
     let isMounted = true;
     let reconnectTimeout;
 
@@ -51,13 +44,21 @@ export function useSocket() {
 
       ws.onopen = () => {
         setConnected(true);
+        // رفع باگ P4: بازگرداندن وضعیت از reconnecting به idle
+        setStatus((prev) => (prev === "reconnecting" ? "idle" : prev));
         reconnectAttempts.current = 0;
+        
+        // رفع باگ P3: تخلیه صف پیام‌ها
+        while (messageQueue.current.length > 0) {
+          const payload = messageQueue.current.shift();
+          ws.send(JSON.stringify(payload));
+        }
       };
 
       ws.onclose = () => {
         setConnected(false);
-        setStatus("idle");
-        setMessages([]);
+        // رفع باگ P4: عدم پاک کردن پیام‌ها هنگام قطعی موقت
+        setStatus((prev) => (prev === "matched" ? "reconnecting" : "idle"));
         setPartnerTyping(false);
         
         if (isMounted) {
@@ -73,13 +74,23 @@ export function useSocket() {
         switch (data.type) {
           case "online": setOnlineCount(data.count); break;
           case "waiting": setStatus("waiting"); setPartnerTyping(false); break;
-          case "matched": setStatus("matched"); setMessages([]); setPartnerTyping(false); triggerHaptic("match"); break;
+          case "matched": 
+            setStatus("matched"); 
+            setMessages([]); 
+            setPartnerTyping(false); 
+            if ("vibrate" in navigator) navigator.vibrate([50, 50, 50]);
+            break;
           case "message":
             setMessages((prev) => [...prev, {
               id: `${data.timestamp}-${Math.random()}`,
               text: data.text, sender: "stranger", timestamp: data.timestamp, status: "ok"
             }]);
-            setPartnerTyping(false); triggerHaptic("message"); updateTitle();
+            setPartnerTyping(false);
+            if ("vibrate" in navigator) navigator.vibrate(30);
+            if (document.hidden) {
+              unreadCountRef.current++;
+              document.title = `(${unreadCountRef.current}) پیام جدید | gharibe`;
+            }
             break;
           case "message-ack":
             setMessages((prev) => prev.map((m) => m.id === data.msgId ? { ...m, status: data.status } : m));
@@ -101,14 +112,15 @@ export function useSocket() {
     };
   }, []);
 
-  // 🔴 اصلاح مهم: اگر سوکت هنوز وصل نشده باشد، پیام را در صف قرار می‌دهد تا به محض اتصال ارسال شود
+  // رفع باگ P3: صف کردن پیام‌ها در صورت قطع بودن سوکت
   const send = useCallback((payload) => {
     const ws = wsRef.current;
-    if (!ws) return;
-    if (ws.readyState === WebSocket.OPEN) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(payload));
-    } else if (ws.readyState === WebSocket.CONNECTING) {
-      ws.addEventListener("open", () => ws.send(JSON.stringify(payload)), { once: true });
+    } else {
+      if (messageQueue.current.length < 50) {
+        messageQueue.current.push(payload);
+      }
     }
   }, []);
 
@@ -137,5 +149,11 @@ export function useSocket() {
     setStatus("idle"); 
   }, [send]);
 
-  return { connected, status, messages, partnerTyping, rateLimited, onlineCount, findStranger, sendMessage, sendTyping, nextStranger, endChat };
+  // رفع باگ P7: خروجی دادن partnerLeft و rateLimited به درستی
+  return { 
+    connected, status, messages, 
+    partnerLeft: status === "disconnected", 
+    partnerTyping, rateLimited, onlineCount, 
+    findStranger, sendMessage, sendTyping, nextStranger, endChat 
+  };
 }
