@@ -13,7 +13,7 @@ export default function MessageBubble({ text, sender, timestamp }) {
     >
       <div className={`flex flex-col max-w-[75%] ${isSelf ? "items-end" : "items-start"}`}>
         <div
-          className={`px-4 py-2.5 text-[16px] leading-snug ${
+          className={`px-4 py-2.5 text-[16px] leading-snug whitespace-pre-wrap break-words ${
             isSelf
               ? "bg-ember-500 text-charcoal-900 rounded-[1.25rem] rounded-br-sm shadow-sm"
               : "bg-[#E5E5EA] text-charcoal-900 rounded-[1.25rem] rounded-bl-sm shadow-sm"
