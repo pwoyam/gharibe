@@ -50,7 +50,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     if (isWaiting) {
       const timer = setTimeout(() => {
         setIsFakeMatch(true);
-      }, 5000); // 👈 ۵ ثانیه دقیقا
+      }, 10000); // 👈 ۱۰ ثانیه دقیقا
       return () => clearTimeout(timer);
     }
 
