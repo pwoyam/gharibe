@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { UserX, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
@@ -95,14 +95,14 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     }
   };
 
-  // مدیریت ارسال پیام
-  const handleSend = (text) => {
+  // مدیریت ارسال پیام (با useCallback برای جلوگیری از باگ کیبورد در iOS)
+  const handleSend = useCallback((text) => {
     if (isFakeMatch) {
       handleUserMessage(text);
     } else {
       onSend(text);
     }
-  };
+  }, [isFakeMatch, handleUserMessage, onSend]);
 
   // دکمه بعدی در حالت فیک
   const handleNextClick = () => {
