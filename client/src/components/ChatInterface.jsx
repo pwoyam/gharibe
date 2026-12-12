@@ -1,0 +1,168 @@
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useAnimation } from "framer-motion";
+import { UserX, Sparkles, AlertCircle } from "lucide-react";
+import MessageBubble from "./MessageBubble.jsx";
+import ChatInput from "./ChatInput.jsx";
+import TypingIndicator from "./TypingIndicator.jsx";
+import { useLanguage } from "../i18n/LanguageContext";
+
+const avatarGradients = [
+  "from-blue-400 to-blue-600",
+  "from-purple-400 to-purple-600",
+  "from-ember-400 to-ember-600",
+  "from-emerald-400 to-emerald-600",
+  "from-pink-400 to-pink-600",
+  "from-indigo-400 to-indigo-600",
+  "from-teal-400 to-teal-600",
+];
+
+const avatarVariants = {
+  enter: (dir) => ({ x: dir === "left" ? 250 : -250, opacity: 0, scale: 0.8 }),
+  center: { x: 0, opacity: 1, scale: 1, transition: { type: "spring", stiffness: 300, damping: 25 } },
+  exit: (dir) => ({ x: dir === "left" ? -250 : 250, opacity: 0, scale: 0.8, transition: { duration: 0.2 } }),
+};
+
+export default function ChatInterface({ status, messages, partnerLeft, partnerTyping, rateLimited, onSend, onTyping, onNext, onEnd }) {
+  const scrollRef = useRef(null);
+  const { t, lang } = useLanguage();
+  const controls = useAnimation();
+  const [isDragging, setIsDragging] = useState(false);
+  const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
+  const [avatarKey, setAvatarKey] = useState(0);
+  const [swipeDir, setSwipeDir] = useState("left");
+
+  useEffect(() => {
+    if (status === "matched") {
+      setAvatarGradient(avatarGradients[Math.floor(Math.random() * avatarGradients.length)]);
+      setAvatarKey((prev) => prev + 1);
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, status, partnerTyping]);
+
+  const inputDisabled = status !== "matched";
+  const isDisconnected = status === "disconnected";
+  const isWaiting = status === "connecting" || status === "waiting";
+
+  const statusText =
+    status === "matched" ? t.statusMatched :
+    status === "disconnected" ? t.statusDisconnected :
+    isWaiting ? t.statusConnecting : t.statusIdle;
+
+  const handleDragEnd = (event, info) => {
+    setIsDragging(false);
+    const threshold = 60;
+    const isSwipeLeft = info.offset.x < -threshold;
+    const isSwipeRight = info.offset.x > threshold;
+    if ((isSwipeLeft || isSwipeRight) && !isDisconnected && !isWaiting) {
+      setSwipeDir(isSwipeLeft ? "left" : "right");
+      controls.start({ x: 0, transition: { type: "spring", stiffness: 300, damping: 20 } });
+      onNext();
+    } else {
+      controls.start({ x: 0, transition: { type: "spring", stiffness: 300, damping: 20 } });
+    }
+  };
+
+  return (
+    <div className="h-[100dvh] flex flex-col relative overflow-hidden font-sans bg-[#F2F2F7]">
+      <header className="relative z-20 pt-4 pb-2 bg-[#F2F2F7]/80 backdrop-blur-xl border-b border-gray-300/30 shrink-0 flex flex-col items-center justify-center overflow-hidden">
+        <AnimatePresence>
+          {isDragging && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              className="absolute top-2 text-[11px] font-bold text-ember-500 bg-ember-50 px-3 py-1 rounded-full z-50 pointer-events-none shadow-sm">
+              {lang === "fa" ? "برای نفر بعدی بکشید" : "Swipe for next"}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <motion.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
+          onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} animate={controls}
+          className="flex flex-col items-center cursor-grab active:cursor-grabbing w-full max-w-xs touch-pan-y">
+          <div className="relative mb-2 w-16 h-16 flex items-center justify-center">
+            <AnimatePresence mode="popLayout" custom={swipeDir} initial={false}>
+              <motion.div key={avatarKey} custom={swipeDir} variants={avatarVariants}
+                initial="enter" animate="center" exit="exit"
+                className={`absolute w-16 h-16 rounded-full bg-gradient-to-br ${avatarGradient} flex items-center justify-center shadow-md`}>
+                <span className="text-white text-3xl font-bold">?</span>
+              </motion.div>
+            </AnimatePresence>
+            {status === "matched" && (
+              <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />
+            )}
+          </div>
+          <div className="text-center mt-2">
+            <h2 className="text-sm font-bold text-charcoal-900">{t.stranger}</h2>
+            <p className="text-[11px] text-gray-500 font-medium mt-0.5">{statusText}</p>
+          </div>
+        </motion.div>
+      </header>
+
+      <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
+        <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-4 pb-2">
+          {status === "matched" && messages.length > 0 && (
+            <div className="flex justify-center pb-2">
+              <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{t.youAreConnected}</div>
+            </div>
+          )}
+
+          <AnimatePresence initial={false}>
+            {messages.map((m) => <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} />)}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {partnerTyping && status === "matched" && <TypingIndicator />}
+          </AnimatePresence>
+
+          {isWaiting && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-10">
+              <div className="flex gap-1.5 mb-4">
+                {[0, 1, 2].map((i) => (
+                  <motion.div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-400"
+                    animate={{ y: [0, -6, 0], opacity: [0.5, 1, 0.5] }}
+                    transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }} />
+                ))}
+              </div>
+              <p className="text-sm font-medium text-gray-500">
+                {status === "connecting" ? t.connectingToStranger : t.lookingForSomeone}
+              </p>
+            </motion.div>
+          )}
+
+          {isDisconnected && (
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-8">
+              <div className="w-14 h-14 bg-[#E5E5EA] rounded-full flex items-center justify-center mb-4">
+                <UserX className="w-6 h-6 text-gray-500" />
+              </div>
+              <h3 className="text-[15px] font-bold text-charcoal-900 mb-1">{t.strangerLeftTitle}</h3>
+              <p className="text-[13px] text-gray-500 mb-5 text-center max-w-xs">{t.strangerLeftDesc}</p>
+              <button onClick={onNext} className="px-5 py-2.5 rounded-full bg-ember-500 text-charcoal-900 font-bold text-sm shadow-sm active:scale-95 transition-all flex items-center gap-2">
+                <Sparkles className="w-4 h-4" /> {t.findNewStranger}
+              </button>
+            </motion.div>
+          )}
+        </div>
+      </main>
+
+      {/* 🚨 هشدار Rate Limit */}
+      <AnimatePresence>
+        {rateLimited && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 bg-red-500 text-white text-xs font-bold rounded-full shadow-lg shadow-red-500/30"
+          >
+            <AlertCircle className="w-3.5 h-3.5" />
+            {t.rateLimited}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="relative z-20 shrink-0">
+        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} onEnd={onEnd} disabled={inputDisabled} />
+      </div>
+    </div>
+  );
+}

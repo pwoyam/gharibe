@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  
+  /* فونت پیش‌فرض سیستم اپل (SF Pro) برای انگلیسی */
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    @apply bg-cream-100 text-charcoal-700;
+    overscroll-behavior-y: none;
+  }
+
+  /* فونت پیش‌فرض سیستم اپل (SF Arabic) برای فارسی */
+  html[dir="rtl"] body,
+  html[dir="rtl"] button,
+  html[dir="rtl"] input,
+  html[dir="rtl"] textarea,
+  html[dir="rtl"] select {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Arabic", "Geeza Pro", "Estedad FD", "Vazirmatn", sans-serif;
+    letter-spacing: -0.01em;
+  }
+  
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3 {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Arabic", "Geeza Pro", "Estedad FD", "Vazirmatn", sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E8DBC4 transparent; }
+  .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background-color: #E8DBC4; border-radius: 9999px; }
+}
