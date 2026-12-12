@@ -9,7 +9,7 @@ export function LanguageProvider({ children }) {
       const stored = localStorage.getItem("lang");
       if (stored === "en" || stored === "fa") return stored;
     } catch {}
-    return "en";
+    return "fa"; // 👈 زبان پیش‌فرض به فارسی تغییر کرد
   });
 
   useEffect(() => {

@@ -8,16 +8,15 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    overflow: hidden; /* 👈 جلوگیری از اسکرول کل صفحه */
   }
   
-  /* فونت پیش‌فرض سیستم اپل (SF Pro) برای انگلیسی */
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     @apply bg-cream-100 text-charcoal-700;
     overscroll-behavior-y: none;
   }
 
-  /* فونت پیش‌فرض سیستم اپل (SF Arabic) برای فارسی */
   html[dir="rtl"] body,
   html[dir="rtl"] button,
   html[dir="rtl"] input,
@@ -38,6 +37,7 @@
 }
 
 @layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top); }
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E8DBC4 transparent; }
   .scrollbar-thin::-webkit-scrollbar { width: 4px; }

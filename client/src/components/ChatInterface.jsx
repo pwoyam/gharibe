@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { UserX, Sparkles, AlertCircle } from "lucide-react";
+import { UserX, Sparkles, ChevronRight, ArrowRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useLanguage } from "../i18n/LanguageContext";
 
 const avatarGradients = [
-  "from-blue-400 to-blue-600",
-  "from-purple-400 to-purple-600",
-  "from-ember-400 to-ember-600",
-  "from-emerald-400 to-emerald-600",
-  "from-pink-400 to-pink-600",
-  "from-indigo-400 to-indigo-600",
+  "from-blue-400 to-blue-600", "from-purple-400 to-purple-600",
+  "from-ember-400 to-ember-600", "from-emerald-400 to-emerald-600",
+  "from-pink-400 to-pink-600", "from-indigo-400 to-indigo-600",
   "from-teal-400 to-teal-600",
 ];
 
@@ -67,7 +64,19 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
 
   return (
     <div className="h-[100dvh] flex flex-col relative overflow-hidden font-sans bg-[#F2F2F7]">
-      <header className="relative z-20 pt-4 pb-2 bg-[#F2F2F7]/80 backdrop-blur-xl border-b border-gray-300/30 shrink-0 flex flex-col items-center justify-center overflow-hidden">
+      
+      {/* هدر ثابت (Sticky) برای جلوگیری از ناپدید شدن با کیبورد */}
+      <header className="flex-none sticky top-0 z-50 w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center">
+        
+        {/* دکمه بستن چت (بالا سمت چپ) */}
+        <button 
+          onClick={onEnd} 
+          className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1"
+        >
+          <ChevronRight className="w-6 h-6 rtl:rotate-180" />
+          <span className="text-sm font-semibold">{t.chats || "Chats"}</span>
+        </button>
+
         <AnimatePresence>
           {isDragging && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
@@ -99,6 +108,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </motion.div>
       </header>
 
+      {/* پیام‌ها */}
       <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
         <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-4 pb-2">
           {status === "matched" && messages.length > 0 && (
@@ -145,23 +155,9 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </div>
       </main>
 
-      {/* 🚨 هشدار Rate Limit */}
-      <AnimatePresence>
-        {rateLimited && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3.5 py-2 bg-red-500 text-white text-xs font-bold rounded-full shadow-lg shadow-red-500/30"
-          >
-            <AlertCircle className="w-3.5 h-3.5" />
-            {t.rateLimited}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="relative z-20 shrink-0">
-        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} onEnd={onEnd} disabled={inputDisabled} />
+      {/* ورودی متن (بدون دکمه قطع مکالمه) */}
+      <div className="flex-none relative z-40 bg-[#F2F2F7]/90 backdrop-blur-xl pb-safe">
+        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { SendHorizontal, PhoneOff, ArrowRight } from "lucide-react";
+import { SendHorizontal, ArrowRight } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 
-export default function ChatInput({ onSend, onTyping, onNext, onEnd, disabled }) {
+export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
   const [value, setValue] = useState("");
   const textareaRef = useRef(null);
   const { t } = useLanguage();
@@ -36,18 +36,9 @@ export default function ChatInput({ onSend, onTyping, onNext, onEnd, disabled })
   };
 
   return (
-    <div className="w-full bg-[#F2F2F7]/90 backdrop-blur-xl border-t border-gray-200/50 px-3 py-2 pb-safe">
+    <div className="w-full px-3 pt-2 pb-5 md:pb-6"> {/* 👈 افزایش فاصله پایین (بی‌آر بالاتر) */}
       <div className="max-w-3xl mx-auto flex items-end gap-2">
         
-        {/* دکمه بستن چت (سمت چپ) */}
-        <button 
-          onClick={onEnd}
-          className="shrink-0 w-9 h-9 rounded-full bg-red-100 text-red-500 flex items-center justify-center mb-0.5 hover:bg-red-200 transition-colors active:scale-95"
-          title={t.end}
-        >
-          <PhoneOff className="w-4 h-4" />
-        </button>
-
         {/* فیلد ورودی متن */}
         <div className="flex-1 flex items-end bg-white rounded-[1.25rem] border border-gray-300/60 px-3 py-1.5 shadow-sm">
           <textarea
@@ -58,6 +49,7 @@ export default function ChatInput({ onSend, onTyping, onNext, onEnd, disabled })
             onKeyDown={handleKeyDown}
             placeholder={disabled ? t.waitingToConnect : t.typeMessage}
             disabled={disabled}
+            maxLength={2000}
             className="flex-1 resize-none bg-transparent py-1 text-[16px] text-charcoal-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-50 scrollbar-thin max-h-32"
           />
         </div>
