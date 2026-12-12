@@ -5,7 +5,7 @@ export function useBot(active, lang) {
   const [botMessages, setBotMessages] = useState([]);
   const [botTyping, setBotTyping] = useState(false);
   const timeoutsRef = useRef([]);
-  const hasRepliedRef = useRef(false);
+  const userMessageCount = useRef(0);
 
   const clearTimers = () => {
     timeoutsRef.current.forEach(clearTimeout);
@@ -13,20 +13,20 @@ export function useBot(active, lang) {
     setBotTyping(false);
   };
 
-  const addMessage = (text) => {
+  const addMessage = (text, sender) => {
     setBotMessages((prev) => [
       ...prev,
-      { id: `stranger-${Date.now()}-${Math.random()}`, text, sender: "stranger", timestamp: Date.now(), status: "ok" },
+      { id: `${sender}-${Date.now()}-${Math.random()}`, text, sender, timestamp: Date.now(), status: "ok" },
     ]);
   };
 
   const scheduleMessage = (text, delayMs) => {
-    // نشان دادن تایپینگ 2 ثانیه قبل از ارسال پیام
-    timeoutsRef.current.push(setTimeout(() => setBotTyping(true), Math.max(0, delayMs - 2000)));
+    // نشان دادن تایپینگ 2.5 ثانیه قبل از ارسال پیام
+    timeoutsRef.current.push(setTimeout(() => setBotTyping(true), Math.max(0, delayMs - 2500)));
     timeoutsRef.current.push(
       setTimeout(() => {
         setBotTyping(false);
-        addMessage(text);
+        addMessage(text, "stranger");
       }, delayMs)
     );
   };
@@ -34,7 +34,7 @@ export function useBot(active, lang) {
   useEffect(() => {
     clearTimers();
     setBotMessages([]);
-    hasRepliedRef.current = false;
+    userMessageCount.current = 0;
 
     if (!active) return;
 
@@ -43,28 +43,34 @@ export function useBot(active, lang) {
     // پیام اول (سلام) بعد از 3 ثانیه
     scheduleMessage(script.opening1, 3000);
     
-    // پیام دوم (خوبی؟) بعد از 5 ثانیه دیگر (یعنی 8 ثانیه بعد از شروع)
+    // پیام دوم (خوبی؟) بعد از 8 ثانیه (یعنی 5 ثانیه بعد از پیام اول)
     scheduleMessage(script.opening2, 8000);
 
     return clearTimers;
   }, [active, lang]);
 
   const handleUserMessage = (text) => {
-    // اگر ربات قبلا یک بار جواب داده، دیگر اصلا جواب نده
-    if (hasRepliedRef.current) return;
-    hasRepliedRef.current = true;
+    // 🔴 رفع باگ: همیشه پیام کاربر را در صفحه ثبت کن، حتی اگر ربات جواب نده
+    addMessage(text, "self");
+    userMessageCount.current += 1;
 
-    // پیام کاربر را ثبت کن
-    setBotMessages((prev) => [
-      ...prev,
-      { id: `self-${Date.now()}`, text, sender: "self", timestamp: Date.now(), status: "ok" },
-    ]);
-
-    // ربات بعد از 6 ثانیه یک جواب کوتاه می‌دهد و تمام
     const script = GREETING_SCRIPT[lang] || GREETING_SCRIPT["en"];
-    const randomReply = script.replies[Math.floor(Math.random() * script.replies.length)];
+    let replyText = "";
 
-    scheduleMessage(randomReply, 6000); 
+    // ربات فقط به ۳ پیام اول جواب می‌دهد
+    if (userMessageCount.current === 1) {
+      replyText = script.reply1[Math.floor(Math.random() * script.reply1.length)];
+    } else if (userMessageCount.current === 2) {
+      replyText = script.reply2[Math.floor(Math.random() * script.reply2.length)];
+    } else if (userMessageCount.current === 3) {
+      replyText = script.reply3[Math.floor(Math.random() * script.reply3.length)];
+    }
+
+    if (replyText) {
+      // تاخیر تصادفی بین 7 تا 12 ثانیه تا کاملاً طبیعی باشد
+      const randomDelay = 7000 + Math.floor(Math.random() * 5000);
+      scheduleMessage(replyText, randomDelay);
+    }
   };
 
   return { botMessages, botTyping, handleUserMessage };
