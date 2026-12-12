@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { UserX, Sparkles, ChevronRight, ArrowRight } from "lucide-react";
+import { UserX, Sparkles, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
@@ -10,7 +10,6 @@ const avatarGradients = [
   "from-blue-400 to-blue-600", "from-purple-400 to-purple-600",
   "from-ember-400 to-ember-600", "from-emerald-400 to-emerald-600",
   "from-pink-400 to-pink-600", "from-indigo-400 to-indigo-600",
-  "from-teal-400 to-teal-600",
 ];
 
 const avatarVariants = {
@@ -36,7 +35,9 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   }, [status]);
 
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
   }, [messages, status, partnerTyping]);
 
   const inputDisabled = status !== "matched";
@@ -63,19 +64,18 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   };
 
   return (
-    <div className="h-[100dvh] flex flex-col relative overflow-hidden font-sans bg-[#F2F2F7]">
+    // 👈 استفاده از fixed به جای 100dvh تا کاملاً از صفحه اصلی جدا شود
+    <div className="fixed inset-0 flex flex-col bg-[#F2F2F7] z-50 font-sans overflow-hidden">
       
-      {/* هدر ثابت (Sticky) برای جلوگیری از ناپدید شدن با کیبورد */}
-      <header className="flex-none sticky top-0 z-50 w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center">
-        
-        {/* دکمه بستن چت (بالا سمت چپ) */}
+      {/* هدر ثابت (Sticky) */}
+      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative">
         <button 
           onClick={onEnd} 
           className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1"
         >
           <ChevronLeft className="w-6 h-6 rtl:hidden" />
           <ChevronRight className="w-6 h-6 hidden rtl:block" />
-          <span className="text-sm font-semibold">{t.chats || "Chats"}</span>
+          <span className="text-sm font-semibold ml-1">{t.chats || "Chats"}</span>
         </button>
 
         <AnimatePresence>
@@ -89,7 +89,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
 
         <motion.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
           onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} animate={controls}
-          className="flex flex-col items-center cursor-grab active:cursor-grabbing w-full max-w-xs touch-pan-y">
+          className="flex flex-col items-center cursor-grab active:cursor-grabbing w-full max-w-xs touch-pan-y mt-6">
           <div className="relative mb-2 w-16 h-16 flex items-center justify-center">
             <AnimatePresence mode="popLayout" custom={swipeDir} initial={false}>
               <motion.div key={avatarKey} custom={swipeDir} variants={avatarVariants}
@@ -110,7 +110,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
       </header>
 
       {/* پیام‌ها */}
-      <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
+      <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin bg-[#F2F2F7]">
         <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-4 pb-2">
           {status === "matched" && messages.length > 0 && (
             <div className="flex justify-center pb-2">
@@ -156,7 +156,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </div>
       </main>
 
-      {/* ورودی متن (بدون دکمه قطع مکالمه) */}
+      {/* ورودی متن */}
       <div className="flex-none relative z-40 bg-[#F2F2F7]/90 backdrop-blur-xl pb-safe">
         <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
