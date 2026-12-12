@@ -24,6 +24,8 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const { t, lang } = useLanguage();
   const controls = useAnimation();
   const [isDragging, setIsDragging] = useState(false);
+  
+  // مدیریت آواتار برای هم ربات و هم غریبه واقعی
   const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
@@ -31,24 +33,29 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const isWaiting = status === "connecting" || status === "waiting";
   const isDisconnected = status === "disconnected";
   
-  // 🤖 فراخوانی هوک ربات
+  // 🤖 استفاده از موتور مکالمه (فقط زمانی که در صف هستیم)
   const { botMessages, botTyping, handleUserMessage } = useBot(isWaiting, lang);
-  const isBotActive = isWaiting && botMessages.length > 0;
+  
+  // آیا باید ظاهر «متصل» را نشان دهیم؟ (یا به کاربر واقعی وصل شدیم یا ربات وارد بازی شده)
+  const isEffectivelyConnected = status === "matched" || (isWaiting && botMessages.length > 0);
 
-  const inputDisabled = status !== "matched" && !isBotActive;
+  // یکپارچه‌سازی پیام‌ها: اگر با ربات هستیم پیام‌های ربات را نشان بده، اگر واقعی است پیام‌های واقعی
+  const displayMessages = (isWaiting && botMessages.length > 0) ? botMessages : messages;
+  const displayTyping = (isWaiting && botMessages.length > 0) ? botTyping : partnerTyping;
 
   useEffect(() => {
-    if (status === "matched") {
+    // اگر به یک نفر وصل شدیم (ربات یا واقعی)، آواتار را عوض کن
+    if (isEffectivelyConnected) {
       setAvatarGradient(avatarGradients[Math.floor(Math.random() * avatarGradients.length)]);
       setAvatarKey((prev) => prev + 1);
     }
-  }, [status]);
+  }, [isEffectivelyConnected, status]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, status, partnerTyping, botMessages, botTyping]);
+  }, [displayMessages, displayTyping]);
 
-  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال..." : isWaiting ? t.statusConnecting : t.statusIdle;
+  const statusText = isEffectivelyConnected ? t.statusMatched : isDisconnected ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال..." : isWaiting ? t.lookingForSomeone : t.statusIdle;
 
   const handleDragEnd = (event, info) => {
     setIsDragging(false);
@@ -64,18 +71,14 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     }
   };
 
-  // مدیریت ارسال پیام: اگر ربات فعال است به ربات بفرست، وگرنه به سرور
+  // مدیریت ارسال: اگر ربات فعال است به ربات بفرست، وگرنه به سرور
   const handleSend = (text) => {
-    if (isBotActive) {
+    if (isWaiting && botMessages.length > 0) {
       handleUserMessage(text);
     } else {
       onSend(text);
     }
   };
-
-  // نمایش لیست پیام‌ها و تایپینگ بر اساس وضعیت
-  const displayMessages = isWaiting ? botMessages : messages;
-  const displayTyping = isWaiting ? botTyping : partnerTyping;
 
   return (
     <div className="h-full w-full flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
@@ -109,12 +112,12 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
                   <span className="text-white text-xl font-bold">?</span>
                 </motion.div>
               </AnimatePresence>
-              {(status === "matched" || isBotActive) && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
+              {isEffectivelyConnected && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
             </div>
             <div className="text-center bg-transparent">
               <h2 className="text-xs font-bold text-charcoal-900 bg-transparent">{t.stranger}</h2>
               <p className="text-[10px] text-gray-500 font-medium bg-transparent">
-                {isBotActive ? t.statusMatched : statusText}
+                {statusText}
               </p>
             </div>
           </motion.div>
@@ -136,30 +139,18 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
       <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-2 scrollbar-thin">
         <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full pb-2">
           
-          {/* بنر وضعیت */}
-          {status === "matched" && messages.length === 0 && (
-            <div className="flex justify-center pb-2 mt-4">
-              <div className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full shadow-sm animate-msg">
-                🎉 {t.youAreConnected}
-              </div>
-            </div>
-          )}
-          {status === "matched" && messages.length > 0 && (
-            <div className="flex justify-center pb-2 mt-4">
-              <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{t.youAreConnected}</div>
-            </div>
-          )}
-
+          {/* پیام‌های واقعی یا ربات (کاملاً یکپارچه) */}
           {displayMessages.map((m, i) => {
             const prevMsg = displayMessages[i - 1];
             const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
             return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
           })}
 
-          {displayTyping && (status === "matched" || isBotActive) && <TypingIndicator />}
+          {/* نشانگر تایپ (برای هر دو حالت) */}
+          {displayTyping && <TypingIndicator />}
 
-          {/* حالت انتظار (فقط اگر ربات هنوز شروع نکرده باشد) */}
-          {isWaiting && !isBotActive && (
+          {/* حالت انتظار (فقط قبل از اینکه ربات پیامی بفرستد) */}
+          {isWaiting && botMessages.length === 0 && (
             <div className="flex flex-col items-center justify-center py-6 mt-4">
               <div className="flex gap-1.5 mb-2">
                 {[0, 1, 2].map((i) => (
@@ -167,11 +158,12 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
                 ))}
               </div>
               <p className="text-xs font-medium text-gray-500">
-                {status === "connecting" ? t.connectingToStranger : t.lookingForSomeone}
+                {t.lookingForSomeone}
               </p>
             </div>
           )}
 
+          {/* حالت قطع اتصال */}
           {isDisconnected && (
             <div className="animate-msg flex flex-col items-center py-6 mt-4">
               <div className="w-12 h-12 bg-[#E5E5EA] rounded-full flex items-center justify-center mb-3">
@@ -191,9 +183,9 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
       <div className="flex-none w-full bg-[#F2F2F7] z-40 pb-safe">
         <ChatInput 
           onSend={handleSend} 
-          onTyping={status === "matched" ? onTyping : undefined} 
+          onTyping={isEffectivelyConnected ? onTyping : undefined} 
           onNext={onNext} 
-          disabled={inputDisabled} 
+          disabled={!isEffectivelyConnected && !isDisconnected} 
         />
       </div>
     </div>

@@ -52,21 +52,9 @@ export function useBot(active, lang) {
     setScript(newScript);
 
     const opening = newScript.opening[lang] || newScript.opening["en"];
-    const totalTime = playSequence(opening, 2500);
+    const totalTime = playSequence(opening, 1500);
 
-    timeoutsRef.current.push(
-      setTimeout(() => {
-        if (!userRepliedRef.current) {
-          setBotTyping(true);
-          timeoutsRef.current.push(
-            setTimeout(() => {
-              setBotTyping(false);
-              addMessage(lang === "fa" ? "کسی نیست؟ 👀" : "anyone there? 👀", "stranger");
-            }, 1500)
-          );
-        }
-      }, totalTime + 12000)
-    );
+    // (پیام "کسی نیست" حذف شد تا کاربر فکر کند طرف مقابل فقط منتظر جواب اوست)
 
     return clearTimers;
   }, [active, lang]);
