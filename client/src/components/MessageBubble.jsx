@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { Clock, AlertCircle } from "lucide-react";
 
 export default function MessageBubble({ text, sender, timestamp, status = "ok" }) {
   const isSelf = sender === "self";
@@ -24,8 +23,6 @@ export default function MessageBubble({ text, sender, timestamp, status = "ok" }
         </div>
         <div className="flex items-center gap-1 mt-1 mx-1">
           <span className="text-[10px] font-medium text-gray-400">{time}</span>
-          {isSelf && status === "sending" && <Clock className="w-3 h-3 text-gray-400" />}
-          {isSelf && status === "failed" && <AlertCircle className="w-3 h-3 text-red-500" />}
         </div>
       </div>
     </motion.div>
