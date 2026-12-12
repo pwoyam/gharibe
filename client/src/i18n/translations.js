@@ -40,6 +40,9 @@ export const translations = {
     strangerLeftDesc: "The other person ended the conversation. Do you want to meet someone new?",
     findNewStranger: "Find New Stranger",
     rateLimited: "Slow down!",
+    botGreeting: "Hi there! 👋",
+    botFollowup: "We're looking for someone for you. Hang tight, it usually doesn't take long!",
+    botShare: "Pro tip: Share gharibe with friends to grow the community 🌱",
   },
   fa: {
     brand: "gharibe",
@@ -82,5 +85,8 @@ export const translations = {
     strangerLeftDesc: "طرف مقابل گفتگو را تمام کرد. می‌خواهی با یک نفر جدید آشنا شوی؟",
     findNewStranger: "پیدا کردن غریبه جدید",
     rateLimited: "کمی صبر کن!",
+    botGreeting: "سلام! 👋",
+    botFollowup: "داریم یه نفر مناسب برات پیدا می‌کنیم. کمی صبر کن، معمولاً زیاد طول نمی‌کشه! 🧡",
+    botShare: "یه نکته: لینک غریبه رو با دوستات به اشتراک بذار تا جامعه‌مون بزرگ‌تر بشه 🌱",
   },
 };

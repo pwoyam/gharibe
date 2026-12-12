@@ -4,6 +4,7 @@ import { UserX, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
+import BotBubble from "./BotBubble.jsx";
 import { useLanguage } from "../i18n/LanguageContext";
 
 const avatarGradients = [
@@ -26,12 +27,30 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
+  const [botMessages, setBotMessages] = useState([]);
 
   useEffect(() => {
     if (status === "matched") {
       setAvatarGradient(avatarGradients[Math.floor(Math.random() * avatarGradients.length)]);
       setAvatarKey((prev) => prev + 1);
     }
+  }, [status]);
+
+  // 🤖 سیستم پیام‌های خودکار برای نگه داشتن کاربر در حالت انتظار
+  useEffect(() => {
+    const isWaitingNow = status === "connecting" || status === "waiting";
+    if (!isWaitingNow) {
+      setBotMessages([]);
+      return;
+    }
+
+    const timers = [
+      setTimeout(() => setBotMessages(prev => prev.includes("greeting") ? prev : [...prev, "greeting"]), 3000),
+      setTimeout(() => setBotMessages(prev => prev.includes("followup") ? prev : [...prev, "followup"]), 12000),
+      setTimeout(() => setBotMessages(prev => prev.includes("share") ? prev : [...prev, "share"]), 28000),
+    ];
+
+    return () => timers.forEach(clearTimeout);
   }, [status]);
 
   useEffect(() => {
@@ -135,6 +154,15 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
           })}
 
           {partnerTyping && status === "matched" && <TypingIndicator />}
+
+          {/* پیام‌های ربات برای نگه داشتن کاربر */}
+          {botMessages.map((type) => (
+            <BotBubble 
+              key={type} 
+              type={type} 
+              text={type === "greeting" ? t.botGreeting : type === "followup" ? t.botFollowup : t.botShare} 
+            />
+          ))}
 
           {isWaiting && (
             <div className="flex flex-col items-center justify-center py-6 mt-4">
