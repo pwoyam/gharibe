@@ -33,7 +33,6 @@ export function useSocket() {
         setPartnerTyping(false);
         
         if (isMounted) {
-          // Exponential backoff (1s, 2s, 4s, max 10s)
           const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 10000);
           reconnectAttempts.current += 1;
           reconnectTimeout = setTimeout(connect, timeout);
@@ -74,10 +73,15 @@ export function useSocket() {
     };
   }, []);
 
+  // 🔴 اصلاح مهم: اگر سوکت هنوز وصل نشده باشد، پیام را در صف قرار می‌دهد تا به محض اتصال ارسال شود
   const send = useCallback((payload) => {
     const ws = wsRef.current;
     if (!ws) return;
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else if (ws.readyState === WebSocket.CONNECTING) {
+      ws.addEventListener("open", () => ws.send(JSON.stringify(payload)), { once: true });
+    }
   }, []);
 
   const findStranger = useCallback(() => { setStatus("connecting"); setMessages([]); send({ type: "find" }); }, [send]);
@@ -90,8 +94,20 @@ export function useSocket() {
   }, [send]);
 
   const sendTyping = useCallback((isTyping) => send({ type: "typing", isTyping }), [send]);
-  const nextStranger = useCallback(() => { setMessages([]); setPartnerTyping(false); setStatus("connecting"); send({ type: "next" }); }, [send]);
-  const endChat = useCallback(() => { send({ type: "end" }); setMessages([]); setPartnerTyping(false); setStatus("idle"); }, [send]);
+  
+  const nextStranger = useCallback(() => { 
+    setMessages([]); 
+    setPartnerTyping(false); 
+    setStatus("connecting"); 
+    send({ type: "next" }); 
+  }, [send]);
+  
+  const endChat = useCallback(() => { 
+    send({ type: "end" }); 
+    setMessages([]); 
+    setPartnerTyping(false); 
+    setStatus("idle"); 
+  }, [send]);
 
   return { connected, status, messages, partnerTyping, rateLimited, onlineCount, findStranger, sendMessage, sendTyping, nextStranger, endChat };
 }
