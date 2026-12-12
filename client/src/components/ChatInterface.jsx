@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { UserX, Sparkles, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { UserX, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
@@ -26,6 +26,14 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
+
+  // 🔴 قفل کردن اسکرول پس‌زمینه فقط زمانی که در صفحه چت هستیم
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, []);
 
   useEffect(() => {
     if (status === "matched") {
@@ -64,11 +72,10 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   };
 
   return (
-    // 👈 استفاده از fixed به جای 100dvh تا کاملاً از صفحه اصلی جدا شود
-    <div className="fixed inset-0 flex flex-col bg-[#F2F2F7] z-50 font-sans overflow-hidden">
+    <div className="fixed inset-0 flex flex-col bg-[#F2F2F7] z-50 font-sans">
       
-      {/* هدر ثابت (Sticky) */}
-      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative">
+      {/* هدر ثابت */}
+      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
         <button 
           onClick={onEnd} 
           className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1"
