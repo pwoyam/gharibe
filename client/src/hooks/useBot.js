@@ -48,13 +48,13 @@ export function useBot(active, lang) {
 
     if (!active) return;
 
+    // انتخاب یک مکالمه تصادفی
     const newScript = BOT_SCRIPTS[Math.floor(Math.random() * BOT_SCRIPTS.length)];
     setScript(newScript);
 
     const opening = newScript.opening[lang] || newScript.opening["en"];
-    const totalTime = playSequence(opening, 1500);
-
-    // (پیام "کسی نیست" حذف شد تا کاربر فکر کند طرف مقابل فقط منتظر جواب اوست)
+    // شروع مکالمه با تاخیر بسیار کوتاه (انگار طرف مقابل همین الان تایپ کرده)
+    playSequence(opening, 1000);
 
     return clearTimers;
   }, [active, lang]);
