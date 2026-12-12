@@ -66,7 +66,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   return (
     <div className="h-[100dvh] flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
       
-      {/* هدر ثابت */}
+      {/* هدر */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
         <button onClick={onEnd} className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1">
           <ChevronLeft className="w-6 h-6 rtl:hidden" />
@@ -103,11 +103,11 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </motion.div>
       </header>
 
-      {/* پیام‌ها (حذف AnimatePresence برای جلوگیری از محو شدن) */}
+      {/* لیست پیام‌ها (استفاده از div های ساده) */}
       <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
-        <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-2 pb-2">
+        <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full pb-2">
           {status === "matched" && messages.length > 0 && (
-            <div className="flex justify-center pb-2">
+            <div className="flex justify-center pb-2 mt-4">
               <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{t.youAreConnected}</div>
             </div>
           )}
@@ -118,27 +118,23 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
             return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
           })}
 
-          <AnimatePresence>
-            {partnerTyping && status === "matched" && <TypingIndicator />}
-          </AnimatePresence>
+          {partnerTyping && status === "matched" && <TypingIndicator />}
 
           {isWaiting && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-10">
+            <div className="flex flex-col items-center justify-center py-10 mt-10">
               <div className="flex gap-1.5 mb-4">
                 {[0, 1, 2].map((i) => (
-                  <motion.div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-400"
-                    animate={{ y: [0, -6, 0], opacity: [0.5, 1, 0.5] }}
-                    transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }} />
+                  <div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: `${i * 0.15}s`, animationDuration: "0.8s" }} />
                 ))}
               </div>
               <p className="text-sm font-medium text-gray-500">
                 {status === "connecting" ? t.connectingToStranger : t.lookingForSomeone}
               </p>
-            </motion.div>
+            </div>
           )}
 
           {isDisconnected && (
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center py-8">
+            <div className="animate-msg flex flex-col items-center py-8 mt-10">
               <div className="w-14 h-14 bg-[#E5E5EA] rounded-full flex items-center justify-center mb-4">
                 <UserX className="w-6 h-6 text-gray-500" />
               </div>
@@ -147,12 +143,12 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
               <button onClick={onNext} className="px-5 py-2.5 rounded-full bg-ember-500 text-charcoal-900 font-bold text-sm shadow-sm active:scale-95 transition-all flex items-center gap-2">
                 <Sparkles className="w-4 h-4" /> {t.findNewStranger}
               </button>
-            </motion.div>
+            </div>
           )}
         </div>
       </main>
 
-      {/* ورودی متن */}
+      {/* ورودی */}
       <div className="flex-none relative z-40 bg-[#F2F2F7]">
         <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
