@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { SIMPLE_GREETINGS } from "../data/botScripts";
+import { GREETING_SCRIPT } from "../data/botScripts";
 
 export function useBot(active, lang) {
   const [botMessages, setBotMessages] = useState([]);
   const [botTyping, setBotTyping] = useState(false);
   const timeoutsRef = useRef([]);
-  const hasRepliedRef = useRef(false); // 👈 جلوگیری از تکرار جواب
+  const hasRepliedRef = useRef(false);
 
   const clearTimers = () => {
     timeoutsRef.current.forEach(clearTimeout);
@@ -21,8 +21,8 @@ export function useBot(active, lang) {
   };
 
   const scheduleMessage = (text, delayMs) => {
-    // وانمود به تایپ کردن 1.2 ثانیه قبل از ارسال
-    timeoutsRef.current.push(setTimeout(() => setBotTyping(true), Math.max(0, delayMs - 1200)));
+    // نشان دادن تایپینگ 2 ثانیه قبل از ارسال پیام
+    timeoutsRef.current.push(setTimeout(() => setBotTyping(true), Math.max(0, delayMs - 2000)));
     timeoutsRef.current.push(
       setTimeout(() => {
         setBotTyping(false);
@@ -38,35 +38,33 @@ export function useBot(active, lang) {
 
     if (!active) return;
 
-    // انتخاب یک سلام تصادفی
-    const script = SIMPLE_GREETINGS[Math.floor(Math.random() * SIMPLE_GREETINGS.length)];
-    const messages = script.opening[lang] || script.opening["en"];
+    const script = GREETING_SCRIPT[lang] || GREETING_SCRIPT["en"];
 
-    // پیام اول (سلام) بعد از 1.5 ثانیه
-    scheduleMessage(messages[0], 1500);
+    // پیام اول (سلام) بعد از 3 ثانیه
+    scheduleMessage(script.opening1, 3000);
     
-    // پیام دوم (خوبی؟) بعد از 4.5 ثانیه
-    scheduleMessage(messages[1], 4500);
+    // پیام دوم (خوبی؟) بعد از 5 ثانیه دیگر (یعنی 8 ثانیه بعد از شروع)
+    scheduleMessage(script.opening2, 8000);
 
     return clearTimers;
   }, [active, lang]);
 
   const handleUserMessage = (text) => {
-    // اگر قبلا جواب داده، دیگر جواب نده تا طبیعی‌تر باشد
+    // اگر ربات قبلا یک بار جواب داده، دیگر اصلا جواب نده
     if (hasRepliedRef.current) return;
     hasRepliedRef.current = true;
 
+    // پیام کاربر را ثبت کن
     setBotMessages((prev) => [
       ...prev,
       { id: `self-${Date.now()}`, text, sender: "self", timestamp: Date.now(), status: "ok" },
     ]);
 
-    // یک جواب ساده و کوتاه بعد از 2.5 ثانیه
-    const script = SIMPLE_GREETINGS[0]; // از اولین تمپلیت استفاده کن
-    const replies = script.replies[lang] || script.replies["en"];
-    const randomReply = replies[Math.floor(Math.random() * replies.length)];
+    // ربات بعد از 6 ثانیه یک جواب کوتاه می‌دهد و تمام
+    const script = GREETING_SCRIPT[lang] || GREETING_SCRIPT["en"];
+    const randomReply = script.replies[Math.floor(Math.random() * script.replies.length)];
 
-    scheduleMessage(randomReply, 2500);
+    scheduleMessage(randomReply, 6000); 
   };
 
   return { botMessages, botTyping, handleUserMessage };

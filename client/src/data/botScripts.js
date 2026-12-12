@@ -1,22 +1,12 @@
-export const SIMPLE_GREETINGS = [
-  {
-    opening: {
-      fa: ["سلام 👋", "خوبی؟"],
-      en: ["hey 👋", "how are you?"]
-    },
-    replies: {
-      fa: ["خوبم مرسی 😊", "خوبم، تو چطوری؟", "آره خوبم 😅"],
-      en: ["i'm good thanks 😊", "doing well, you?", "yeah good 😅"]
-    }
+export const GREETING_SCRIPT = {
+  fa: {
+    opening1: "سلام 👋",
+    opening2: "خوبی؟",
+    replies: ["خوبم مرسی 😊", "ممنون، تو چطوری؟", "آره خوبم 😅"]
   },
-  {
-    opening: {
-      fa: ["سلام", "چطوری؟"],
-      en: ["hi", "what's up?"]
-    },
-    replies: {
-      fa: ["سلامت باشم 😊", "خوبم ممنون", "همه چیز خوبه"],
-      en: ["all good 😊", "not much, you?", "yeah just chilling"]
-    }
+  en: {
+    opening1: "hey 👋",
+    opening2: "how are you?",
+    replies: ["good thanks 😊", "not bad, you?", "doing well 😅"]
   }
-];
+};
