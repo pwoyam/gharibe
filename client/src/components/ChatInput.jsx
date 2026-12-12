@@ -16,11 +16,12 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
 
   useEffect(() => {
     if (!onTyping || disabled) return;
-    const isTyping = value.trim().length > 0;
-    onTyping(isTyping);
-    if (isTyping) {
-      const timer = setTimeout(() => onTyping(false), 3000);
+    if (value.trim().length > 0) {
+      onTyping(true);
+      const timer = setTimeout(() => onTyping(false), 2000);
       return () => clearTimeout(timer);
+    } else {
+      onTyping(false);
     }
   }, [value, onTyping, disabled]);
 
@@ -36,11 +37,10 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
   };
 
   return (
-    <div className="w-full px-3 pt-2 pb-5 md:pb-6"> {/* 👈 افزایش فاصله پایین (بی‌آر بالاتر) */}
+    <div className="w-full px-3 pt-2 pb-2"> {/* 👈 پدینگ پایین کم شد تا دقیقا بچسبد به کیبورد */}
       <div className="max-w-3xl mx-auto flex items-end gap-2">
         
-        {/* فیلد ورودی متن */}
-        <div className="flex-1 flex items-end bg-white rounded-[1.25rem] border border-gray-300/60 px-3 py-1.5 shadow-sm">
+        <div className="flex-1 flex items-end bg-white rounded-[1.25rem] border border-gray-300/60 px-3 py-1 shadow-sm">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -50,24 +50,16 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
             placeholder={disabled ? t.waitingToConnect : t.typeMessage}
             disabled={disabled}
             maxLength={2000}
-            className="flex-1 resize-none bg-transparent py-1 text-[16px] text-charcoal-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-50 scrollbar-thin max-h-32"
+            className="flex-1 resize-none bg-transparent py-1.5 text-[16px] text-charcoal-900 placeholder:text-gray-400 focus:outline-none disabled:opacity-50 scrollbar-thin max-h-32"
           />
         </div>
 
-        {/* دکمه ارسال / نفر بعدی (سمت راست) */}
         {value.trim() ? (
-          <button
-            onClick={handleSend}
-            className="shrink-0 w-9 h-9 rounded-full bg-ember-500 flex items-center justify-center text-charcoal-900 shadow-sm mb-0.5 active:scale-95 transition-all"
-          >
+          <button onClick={handleSend} className="shrink-0 w-9 h-9 rounded-full bg-ember-500 flex items-center justify-center text-charcoal-900 shadow-sm mb-0.5 active:scale-95 transition-all">
             <SendHorizontal className="w-4 h-4 rtl:-scale-x-100 ml-0.5" />
           </button>
         ) : (
-          <button
-            onClick={onNext}
-            disabled={disabled}
-            className="shrink-0 h-9 rounded-full px-4 flex items-center gap-1.5 bg-ember-500 text-charcoal-900 font-bold text-sm shadow-sm mb-0.5 active:scale-95 transition-all disabled:opacity-50 disabled:bg-gray-300"
-          >
+          <button onClick={onNext} disabled={disabled} className="shrink-0 h-9 rounded-full px-4 flex items-center gap-1.5 bg-ember-500 text-charcoal-900 font-bold text-sm shadow-sm mb-0.5 active:scale-95 transition-all disabled:opacity-50 disabled:bg-gray-300">
             <span>{t.next}</span>
             <ArrowRight className="w-4 h-4" />
           </button>

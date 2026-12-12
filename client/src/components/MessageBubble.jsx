@@ -6,8 +6,9 @@ export default function MessageBubble({ text, sender, timestamp, status = "ok", 
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      // حذف opacity از انیمیشن ورودی برای جلوگیری از باگ محو شدن در iOS
+      initial={{ y: 15, scale: 0.95 }}
+      animate={{ y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className={`flex w-full ${isSelf ? "justify-end" : "justify-start"} ${isGrouped ? "mt-1" : "mt-4"}`}
     >

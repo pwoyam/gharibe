@@ -27,12 +27,9 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
 
-  // 🔴 قفل کردن اسکرول پس‌زمینه فقط زمانی که در صفحه چت هستیم
   useEffect(() => {
     document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
+    return () => { document.body.style.overflow = "auto"; };
   }, []);
 
   useEffect(() => {
@@ -43,19 +40,14 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   }, [status]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, status, partnerTyping]);
 
   const inputDisabled = status !== "matched";
   const isDisconnected = status === "disconnected";
   const isWaiting = status === "connecting" || status === "waiting";
 
-  const statusText =
-    status === "matched" ? t.statusMatched :
-    status === "disconnected" ? t.statusDisconnected :
-    isWaiting ? t.statusConnecting : t.statusIdle;
+  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : isWaiting ? t.statusConnecting : t.statusIdle;
 
   const handleDragEnd = (event, info) => {
     setIsDragging(false);
@@ -72,23 +64,11 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#F2F2F7] z-50 font-sans">
-
-      {/* ✨ Glassmorphism & Noise Background */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-gradient-to-br from-[#F2F2F7] via-[#FAF5EB]/40 to-[#F2F2F7]">
-        <svg className="absolute inset-0 w-full h-full opacity-[0.04] mix-blend-overlay">
-          <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch" /></filter>
-          <rect width="100%" height="100%" filter="url(#noise)" />
-        </svg>
-      </div>
-
+    <div className="h-[100dvh] flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
       
       {/* هدر ثابت */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
-        <button 
-          onClick={onEnd} 
-          className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1"
-        >
+        <button onClick={onEnd} className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1">
           <ChevronLeft className="w-6 h-6 rtl:hidden" />
           <ChevronRight className="w-6 h-6 hidden rtl:block" />
           <span className="text-sm font-semibold ml-1">{t.chats || "Chats"}</span>
@@ -114,9 +94,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
                 <span className="text-white text-3xl font-bold">?</span>
               </motion.div>
             </AnimatePresence>
-            {status === "matched" && (
-              <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />
-            )}
+            {status === "matched" && <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
           </div>
           <div className="text-center mt-2">
             <h2 className="text-sm font-bold text-charcoal-900">{t.stranger}</h2>
@@ -125,22 +103,20 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </motion.div>
       </header>
 
-      {/* پیام‌ها */}
-      <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin bg-[#F2F2F7]">
-        <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-4 pb-2">
+      {/* پیام‌ها (حذف AnimatePresence برای جلوگیری از محو شدن) */}
+      <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
+        <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full space-y-2 pb-2">
           {status === "matched" && messages.length > 0 && (
             <div className="flex justify-center pb-2">
               <div className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{t.youAreConnected}</div>
             </div>
           )}
 
-          <AnimatePresence initial={false}>
-            {messages.map((m, i) => {
-              const prevMsg = messages[i - 1];
-              const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
-              return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
-            })}
-          </AnimatePresence>
+          {messages.map((m, i) => {
+            const prevMsg = messages[i - 1];
+            const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
+            return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
+          })}
 
           <AnimatePresence>
             {partnerTyping && status === "matched" && <TypingIndicator />}
@@ -177,7 +153,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
       </main>
 
       {/* ورودی متن */}
-      <div className="flex-none relative z-40 bg-[#F2F2F7]/90 backdrop-blur-xl pb-safe">
+      <div className="flex-none relative z-40 bg-[#F2F2F7]">
         <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
     </div>
