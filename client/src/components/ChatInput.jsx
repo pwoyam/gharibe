@@ -37,7 +37,7 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
   };
 
   return (
-    <div className="w-full px-3 pt-2 pb-2"> {/* 👈 پدینگ پایین کم شد تا دقیقا بچسبد به کیبورد */}
+    <div className="w-full px-3 pt-2 pb-2">
       <div className="max-w-3xl mx-auto flex items-end gap-2">
         
         <div className="flex-1 flex items-end bg-white rounded-[1.25rem] border border-gray-300/60 px-3 py-1 shadow-sm">
@@ -47,6 +47,12 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled }) {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
+            onFocus={() => {
+              // اسکرول به پایین هنگام باز شدن کیبورد در WebView
+              setTimeout(() => {
+                window.scrollTo(0, document.body.scrollHeight);
+              }, 100);
+            }}
             placeholder={disabled ? t.waitingToConnect : t.typeMessage}
             disabled={disabled}
             maxLength={2000}

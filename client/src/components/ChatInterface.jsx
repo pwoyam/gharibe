@@ -28,11 +28,6 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   const [swipeDir, setSwipeDir] = useState("left");
 
   useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = "auto"; };
-  }, []);
-
-  useEffect(() => {
     if (status === "matched") {
       setAvatarGradient(avatarGradients[Math.floor(Math.random() * avatarGradients.length)]);
       setAvatarKey((prev) => prev + 1);
@@ -43,7 +38,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, status, partnerTyping]);
 
-  const inputDisabled = status !== "matched" && status !== "reconnecting";
+  const inputDisabled = status !== "matched";
   const isDisconnected = status === "disconnected";
   const isWaiting = status === "connecting" || status === "waiting";
 
@@ -64,9 +59,9 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
   };
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
+    // استفاده از h-full به جای 100dvh
+    <div className="h-full w-full flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
       
-
       <AnimatePresence>
         {rateLimited && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
@@ -75,12 +70,13 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
           </motion.div>
         )}
       </AnimatePresence>
-      {/* هدر */}
+
+      {/* هدر (ارتفاع ثابت) */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
         <button onClick={onEnd} className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1">
           <ChevronLeft className="w-6 h-6 rtl:hidden" />
           <ChevronRight className="w-6 h-6 hidden rtl:block" />
-          <span className="text-sm font-semibold ml-1">{t.chats || "Chats"}</span>
+          <span className="text-sm font-semibold ml-1">{t.chats || "بستن"}</span>
         </button>
 
         <AnimatePresence>
@@ -112,7 +108,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </motion.div>
       </header>
 
-      {/* لیست پیام‌ها (استفاده از div های ساده) */}
+      {/* پیام‌ها (ارتفاع متغیر و اسکرول‌پذیر) */}
       <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 scrollbar-thin">
         <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full pb-2">
           {status === "matched" && messages.length > 0 && (
@@ -157,8 +153,8 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
         </div>
       </main>
 
-      {/* ورودی */}
-      <div className="flex-none relative z-40 bg-[#F2F2F7]">
+      {/* ورودی (ارتفاع ثابت) */}
+      <div className="flex-none w-full bg-[#F2F2F7] z-40 pb-safe">
         <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
     </div>

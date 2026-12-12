@@ -5,15 +5,23 @@
 @layer base {
   html, body, #root {
     height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    overflow: hidden; /* جلوگیری از اسکرول کل صفحه */
   }
   
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     @apply bg-cream-100 text-charcoal-700;
     overscroll-behavior-y: none;
+  }
+
+  /* جلوگیری از زوم خودکار در iOS (فونت حتما باید 16px باشد) */
+  input, textarea, select {
+    font-size: 16px !important;
   }
 
   html[dir="rtl"] body,
@@ -36,19 +44,18 @@
 }
 
 @layer utilities {
-  .pt-safe { padding-top: env(safe-area-inset-top); }
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E8DBC4 transparent; }
   .scrollbar-thin::-webkit-scrollbar { width: 4px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background-color: #E8DBC4; border-radius: 9999px; }
 
-  /* انیمیشن ساده CSS برای ظاهر شدن پیام‌ها (بدون باگ شفافیت) */
   @keyframes slide-up {
     from { transform: translateY(10px); }
     to { transform: translateY(0); }
   }
   .animate-msg {
     animation: slide-up 0.2s ease-out forwards;
-    opacity: 1 !important; /* مجبور کردن مرورگر به حفظ شفافیت */
+    opacity: 1 !important;
   }
 }
