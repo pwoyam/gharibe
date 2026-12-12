@@ -73,7 +73,8 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
           onClick={onEnd} 
           className="absolute left-2 top-4 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1"
         >
-          <ChevronRight className="w-6 h-6 rtl:rotate-180" />
+          <ChevronLeft className="w-6 h-6 rtl:hidden" />
+          <ChevronRight className="w-6 h-6 hidden rtl:block" />
           <span className="text-sm font-semibold">{t.chats || "Chats"}</span>
         </button>
 
