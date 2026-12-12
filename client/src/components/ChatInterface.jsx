@@ -104,10 +104,14 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     }
   }, [isFakeMatch, handleUserMessage, onSend]);
 
-  // دکمه بعدی در حالت فیک
+  // دکمه بعدی (چه در چت واقعی، چه در چت فیک)
   const handleNextClick = () => {
-    setIsFakeMatch(false); // خاموش کردن فیک
-    onNext(); // رفتن به صف واقعی
+    // اگر در حال چت با ربات بودیم، حالت را ریست می‌کنیم
+    if (isFakeMatch) {
+      setIsFakeMatch(false);
+      // پیام‌های ربات پاک می‌شوند چون useBot غیرفعال می‌شود
+    }
+    onNext(); // ارسال سیگنال به سرور برای پیدا کردن کاربر واقعی
   };
 
   return (
@@ -124,7 +128,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
 
       {/* هدر */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7] border-b border-gray-300/30 flex items-center justify-between px-3 z-20 relative">
-        <button onClick={onEnd} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
+        <button onClick={() => { setIsFakeMatch(false); onEnd(); }} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
           <ChevronLeft className="w-5 h-5 rtl:hidden" />
           <ChevronRight className="w-5 h-5 hidden rtl:block" />
           <span className="text-xs font-bold ml-1">{t.chats || "بستن"}</span>
