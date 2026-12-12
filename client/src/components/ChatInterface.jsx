@@ -108,7 +108,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
           )}
 
           <AnimatePresence initial={false}>
-            {messages.map((m) => <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} />)}
+            {messages.map((m) => <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} />)}
           </AnimatePresence>
 
           <AnimatePresence>

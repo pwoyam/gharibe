@@ -28,7 +28,6 @@ export class ChatRoom extends DurableObject {
     this.waitingQueue = [];
     this.pairs = new Map();
     this.rateLimits = new Map();
-    // بازیابی نشست‌ها بعد از Hibernation
     this.ctx.getWebSockets().forEach((ws) => {
       const attachment = ws.deserializeAttachment();
       if (attachment) {
@@ -36,6 +35,14 @@ export class ChatRoom extends DurableObject {
         if (attachment.state === "waiting") this.waitingQueue.push(attachment.id);
       }
     });
+  }
+
+  broadcastOnlineCount() {
+    const count = this.sessions.size;
+    const payload = JSON.stringify({ type: "online", count });
+    for (const ws of this.sessions.keys()) {
+      try { ws.send(payload); } catch (e) {}
+    }
   }
 
   async fetch(request) {
@@ -46,6 +53,12 @@ export class ChatRoom extends DurableObject {
     const session = { id, partnerId: null, state: "idle" };
     this.sessions.set(server, session);
     server.serializeAttachment(session);
+    
+    // ارسال تعداد آنلاین به کاربر جدید
+    server.send(JSON.stringify({ type: "online", count: this.sessions.size }));
+    // به‌روزرسانی برای بقیه
+    this.broadcastOnlineCount();
+
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -101,7 +114,15 @@ export class ChatRoom extends DurableObject {
               text: data.text,
               timestamp: Date.now(),
             }));
+            // ACK: پیام با موفقیت ارسال شد
+            ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "ok" }));
+          } else {
+            // ACK: پارتنر پیدا نشد
+            ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "failed" }));
           }
+        } else {
+          // ACK: پیام طولانی بود یا خالی
+          ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "failed" }));
         }
         return;
       }
@@ -150,6 +171,7 @@ export class ChatRoom extends DurableObject {
     if (session) {
       this.cleanupSession(session);
       this.sessions.delete(ws);
+      this.broadcastOnlineCount();
     }
   }
 }

@@ -22,12 +22,14 @@ export function useSocket() {
       setMessages([]);
       setPartnerTyping(false);
     };
-    ws.onerror = (err) => console.warn("WebSocket error:", err);
 
     ws.onmessage = (event) => {
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
       switch (data.type) {
+        case "online":
+          setOnlineCount(data.count);
+          break;
         case "waiting":
           setStatus("waiting");
           setPartnerTyping(false);
@@ -45,9 +47,15 @@ export function useSocket() {
               text: data.text,
               sender: "stranger",
               timestamp: data.timestamp,
+              status: "ok"
             },
           ]);
           setPartnerTyping(false);
+          break;
+        case "message-ack":
+          setMessages((prev) =>
+            prev.map((m) => (m.id === data.msgId ? { ...m, status: data.status } : m))
+          );
           break;
         case "typing":
           setPartnerTyping(!!data.isTyping);
@@ -69,7 +77,6 @@ export function useSocket() {
     return () => ws.close();
   }, []);
 
-  // ارسال امن — اگر سوکت هنوز OPEN نیست، در صف می‌ماند
   const send = useCallback((payload) => {
     const ws = wsRef.current;
     if (!ws) return;
@@ -88,14 +95,16 @@ export function useSocket() {
 
   const sendMessage = useCallback((text) => {
     if (!text.trim()) return;
-    send({ type: "message", text: text.trim() });
+    const msgId = crypto.randomUUID(); // تولید شناسه یکتا برای ACK
+    send({ type: "message", text: text.trim(), msgId });
     setMessages((prev) => [
       ...prev,
       {
-        id: `self-${Date.now()}-${Math.random()}`,
+        id: msgId,
         text: text.trim(),
         sender: "self",
         timestamp: Date.now(),
+        status: "sending" // وضعیت در حال ارسال
       },
     ]);
   }, [send]);

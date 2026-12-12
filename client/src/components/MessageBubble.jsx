@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
+import { Clock, AlertCircle } from "lucide-react";
 
-export default function MessageBubble({ text, sender, timestamp }) {
+export default function MessageBubble({ text, sender, timestamp, status = "ok" }) {
   const isSelf = sender === "self";
   const time = new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -15,13 +16,17 @@ export default function MessageBubble({ text, sender, timestamp }) {
         <div
           className={`px-4 py-2.5 text-[16px] leading-snug whitespace-pre-wrap break-words ${
             isSelf
-              ? "bg-ember-500 text-charcoal-900 rounded-[1.25rem] rounded-br-sm shadow-sm"
-              : "bg-[#E5E5EA] text-charcoal-900 rounded-[1.25rem] rounded-bl-sm shadow-sm"
-          }`}
+              ? (status === "failed" ? "bg-red-500 text-white" : "bg-ember-500 text-charcoal-900")
+              : "bg-[#E5E5EA] text-charcoal-900"
+          } rounded-[1.25rem] ${isSelf ? "rounded-br-sm" : "rounded-bl-sm"} shadow-sm`}
         >
           {text}
         </div>
-        <span className="text-[10px] font-medium text-gray-400 mt-1 mx-1">{time}</span>
+        <div className="flex items-center gap-1 mt-1 mx-1">
+          <span className="text-[10px] font-medium text-gray-400">{time}</span>
+          {isSelf && status === "sending" && <Clock className="w-3 h-3 text-gray-400" />}
+          {isSelf && status === "failed" && <AlertCircle className="w-3 h-3 text-red-500" />}
+        </div>
       </div>
     </motion.div>
   );
