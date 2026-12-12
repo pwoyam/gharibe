@@ -1,98 +1,134 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { io } from "socket.io-client";
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:3001";
+const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8787/ws";
 
 export function useSocket() {
-  const socketRef = useRef(null);
-  const initialConnectRef = useRef(true);
+  const wsRef = useRef(null);
   const [connected, setConnected] = useState(false);
-  const [reconnecting, setReconnecting] = useState(false);
   const [status, setStatus] = useState("idle");
   const [messages, setMessages] = useState([]);
-  const [partnerLeft, setPartnerLeft] = useState(false);
   const [partnerTyping, setPartnerTyping] = useState(false);
-  const [onlineCount, setOnlineCount] = useState(0);
   const [rateLimited, setRateLimited] = useState(false);
+  const [onlineCount, setOnlineCount] = useState(0);
 
   useEffect(() => {
-    const socket = io(SERVER_URL, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 500,
-      reconnectionDelayMax: 3000,
-      timeout: 10000,
-    });
-    socketRef.current = socket;
+    const ws = new WebSocket(WS_URL);
+    wsRef.current = ws;
 
-    socket.on("connect", () => {
-      setConnected(true);
-      setReconnecting(false);
-      if (initialConnectRef.current) {
-        initialConnectRef.current = false;
-        setStatus((s) => (s === "idle" ? "idle" : "connecting"));
-      } else {
-        // بعد از reconnect، حالت چت قبلی از دست رفته — ریست می‌کنیم
-        setStatus("idle");
-        setMessages([]);
-        setPartnerLeft(false);
-        setPartnerTyping(false);
-      }
-    });
-
-    socket.io.on("reconnect_attempt", () => setReconnecting(true));
-    socket.io.on("reconnect_failed", () => setReconnecting(false));
-
-    socket.on("disconnect", () => {
+    ws.onopen = () => setConnected(true);
+    ws.onclose = () => {
       setConnected(false);
       setStatus("idle");
       setMessages([]);
-      setPartnerLeft(false);
       setPartnerTyping(false);
-    });
+    };
+    ws.onerror = (err) => console.warn("WebSocket error:", err);
 
-    socket.on("online-count", (c) => setOnlineCount(c));
-    socket.on("waiting", () => { setStatus("waiting"); setPartnerLeft(false); setPartnerTyping(false); });
-    socket.on("matched", () => { setStatus("matched"); setMessages([]); setPartnerLeft(false); setPartnerTyping(false); });
-    socket.on("receive-message", ({ text, timestamp }) => {
-      setMessages((prev) => [...prev, { id: `${timestamp}-${Math.random()}`, text, sender: "stranger", timestamp }]);
-      setPartnerTyping(false);
-    });
-    socket.on("partner-typing", ({ isTyping }) => setPartnerTyping(isTyping));
-    socket.on("stranger-left", () => { setPartnerLeft(true); setStatus("disconnected"); setPartnerTyping(false); });
-    socket.on("chat-ended", () => setStatus("ended"));
-    socket.on("rate-limited", () => {
-      setRateLimited(true);
-      setTimeout(() => setRateLimited(false), 2500);
-    });
-    socket.on("error-occurred", () => console.warn("Server error occurred"));
+    ws.onmessage = (event) => {
+      let data;
+      try { data = JSON.parse(event.data); } catch { return; }
+      switch (data.type) {
+        case "waiting":
+          setStatus("waiting");
+          setPartnerTyping(false);
+          break;
+        case "matched":
+          setStatus("matched");
+          setMessages([]);
+          setPartnerTyping(false);
+          break;
+        case "message":
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `${data.timestamp}-${Math.random()}`,
+              text: data.text,
+              sender: "stranger",
+              timestamp: data.timestamp,
+            },
+          ]);
+          setPartnerTyping(false);
+          break;
+        case "typing":
+          setPartnerTyping(!!data.isTyping);
+          break;
+        case "partner-left":
+          setStatus("disconnected");
+          setPartnerTyping(false);
+          break;
+        case "ended":
+          setStatus("idle");
+          break;
+        case "rate-limited":
+          setRateLimited(true);
+          setTimeout(() => setRateLimited(false), 2000);
+          break;
+      }
+    };
 
-    return () => socket.disconnect();
+    return () => ws.close();
+  }, []);
+
+  // ارسال امن — اگر سوکت هنوز OPEN نیست، در صف می‌ماند
+  const send = useCallback((payload) => {
+    const ws = wsRef.current;
+    if (!ws) return;
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else if (ws.readyState === WebSocket.CONNECTING) {
+      ws.addEventListener("open", () => ws.send(JSON.stringify(payload)), { once: true });
+    }
   }, []);
 
   const findStranger = useCallback(() => {
-    setStatus("connecting"); setMessages([]); setPartnerLeft(false);
-    if (socketRef.current?.connected) socketRef.current.emit("find-stranger");
-    else socketRef.current?.once("connect", () => socketRef.current.emit("find-stranger"));
-  }, []);
+    setStatus("connecting");
+    setMessages([]);
+    send({ type: "find" });
+  }, [send]);
 
   const sendMessage = useCallback((text) => {
     if (!text.trim()) return;
-    socketRef.current?.emit("send-message", { text });
-    setMessages((prev) => [...prev, { id: `self-${Date.now()}-${Math.random()}`, text: text.trim(), sender: "self", timestamp: Date.now() }]);
-  }, []);
+    send({ type: "message", text: text.trim() });
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `self-${Date.now()}-${Math.random()}`,
+        text: text.trim(),
+        sender: "self",
+        timestamp: Date.now(),
+      },
+    ]);
+  }, [send]);
 
-  const sendTyping = useCallback((isTyping) => socketRef.current?.emit("typing", { isTyping }), []);
+  const sendTyping = useCallback((isTyping) => {
+    send({ type: "typing", isTyping });
+  }, [send]);
 
   const nextStranger = useCallback(() => {
-    setMessages([]); setPartnerLeft(false); setPartnerTyping(false); setStatus("connecting");
-    socketRef.current?.emit("next-stranger");
-  }, []);
+    setMessages([]);
+    setPartnerTyping(false);
+    setStatus("connecting");
+    send({ type: "next" });
+  }, [send]);
 
   const endChat = useCallback(() => {
-    socketRef.current?.emit("end-chat"); setMessages([]); setPartnerLeft(false); setPartnerTyping(false);
-  }, []);
+    send({ type: "end" });
+    setMessages([]);
+    setPartnerTyping(false);
+    setStatus("idle");
+  }, [send]);
 
-  return { connected, reconnecting, rateLimited, status, messages, partnerLeft, partnerTyping, onlineCount, findStranger, sendMessage, sendTyping, nextStranger, endChat };
+  return {
+    connected,
+    status,
+    messages,
+    partnerTyping,
+    rateLimited,
+    onlineCount,
+    findStranger,
+    sendMessage,
+    sendTyping,
+    nextStranger,
+    endChat,
+  };
 }
