@@ -10,7 +10,7 @@ export default function LandingPage({ onStart, onlineCount }) {
   const formattedCount = lang === "fa" ? onlineCount.toLocaleString("fa-IR") : onlineCount.toLocaleString("en-US");
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-cream-100 relative font-sans scrollbar-thin">
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-cream-100 relative font-sans scrollbar-thin">
       <div className="absolute top-[-15%] right-[-15%] w-[500px] h-[500px] bg-ember-500/10 rounded-full blur-[120px] pointer-events-none fixed" />
       
       <header className="relative z-20 flex items-center justify-between px-4 py-4 md:px-6 md:py-5 max-w-6xl mx-auto w-full pt-safe">

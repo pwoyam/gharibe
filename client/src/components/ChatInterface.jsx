@@ -18,7 +18,7 @@ const avatarVariants = {
   exit: (dir) => ({ x: dir === "left" ? -250 : 250, opacity: 0, scale: 0.8, transition: { duration: 0.2 } }),
 };
 
-export default function ChatInterface({ status, messages, partnerLeft, partnerTyping, rateLimited, onSend, onTyping, onNext, onEnd }) {
+export default function ChatInterface({ status, messages, partnerTyping, rateLimited, onSend, onTyping, onNext, onEnd }) {
   const scrollRef = useRef(null);
   const { t, lang } = useLanguage();
   const controls = useAnimation();
@@ -60,7 +60,7 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
 
   return (
     // استفاده از h-full به جای 100dvh
-    <div className="h-full w-full flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
+    <div className="h-full w-full max-w-[100vw] flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
       
       <AnimatePresence>
         {rateLimited && (
