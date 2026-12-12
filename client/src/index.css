@@ -2,24 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --app-height: 100%;
+}
+
 @layer base {
   html, body, #root {
     height: 100%;
     width: 100%;
     margin: 0;
     padding: 0;
+    overflow: hidden; /* جلوگیری از اسکرول کل صفحه */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden; /* 👈 قفل کردن اسکرول افقی برای همیشه */
-    overflow-y: hidden; 
   }
   
   body {
+    height: var(--app-height); /* استفاده از ارتفاع محاسبه‌شده */
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     @apply bg-cream-100 text-charcoal-700;
     overscroll-behavior-y: none;
   }
 
+  /* جلوگیری از زوم خودکار در iOS */
   input, textarea, select {
     font-size: 16px !important;
   }
@@ -44,7 +49,7 @@
 }
 
 @layer utilities {
-  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
   .pt-safe { padding-top: env(safe-area-inset-top); }
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E8DBC4 transparent; }
   .scrollbar-thin::-webkit-scrollbar { width: 4px; }
