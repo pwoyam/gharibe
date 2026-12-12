@@ -12,6 +12,34 @@ export function useSocket() {
   const [rateLimited, setRateLimited] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
 
+
+  // 📳 تابع لرزش گوشی
+  const triggerHaptic = (type) => {
+    if ("vibrate" in navigator) {
+      if (type === "match") navigator.vibrate([50, 50, 50]);
+      if (type === "message") navigator.vibrate(30);
+    }
+  };
+
+  // 🔔 تغییر عنوان تب در صورت دریافت پیام
+  let unreadCount = 0;
+  const updateTitle = () => {
+    if (document.hidden) {
+      unreadCount++;
+      document.title = `(${unreadCount}) پیام جدید | gharibe`;
+    }
+  };
+
+  // بازگرداندن عنوان به حالت اولیه وقتی کاربر به تب برمی‌گردد
+  const handleVisibilityChange = () => {
+    if (!document.hidden) {
+      unreadCount = 0;
+      document.title = "gharibe — Talk to someone new | غریبه";
+    }
+  };
+
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+
   useEffect(() => {
     let isMounted = true;
     let reconnectTimeout;
@@ -45,13 +73,13 @@ export function useSocket() {
         switch (data.type) {
           case "online": setOnlineCount(data.count); break;
           case "waiting": setStatus("waiting"); setPartnerTyping(false); break;
-          case "matched": setStatus("matched"); setMessages([]); setPartnerTyping(false); break;
+          case "matched": setStatus("matched"); setMessages([]); setPartnerTyping(false); triggerHaptic("match"); break;
           case "message":
             setMessages((prev) => [...prev, {
               id: `${data.timestamp}-${Math.random()}`,
               text: data.text, sender: "stranger", timestamp: data.timestamp, status: "ok"
             }]);
-            setPartnerTyping(false);
+            setPartnerTyping(false); triggerHaptic("message"); updateTitle();
             break;
           case "message-ack":
             setMessages((prev) => prev.map((m) => m.id === data.msgId ? { ...m, status: data.status } : m));

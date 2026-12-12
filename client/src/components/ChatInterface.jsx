@@ -73,6 +73,15 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[#F2F2F7] z-50 font-sans">
+
+      {/* ✨ Glassmorphism & Noise Background */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-gradient-to-br from-[#F2F2F7] via-[#FAF5EB]/40 to-[#F2F2F7]">
+        <svg className="absolute inset-0 w-full h-full opacity-[0.04] mix-blend-overlay">
+          <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch" /></filter>
+          <rect width="100%" height="100%" filter="url(#noise)" />
+        </svg>
+      </div>
+
       
       {/* هدر ثابت */}
       <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
@@ -126,7 +135,11 @@ export default function ChatInterface({ status, messages, partnerLeft, partnerTy
           )}
 
           <AnimatePresence initial={false}>
-            {messages.map((m) => <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} />)}
+            {messages.map((m, i) => {
+              const prevMsg = messages[i - 1];
+              const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
+              return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
+            })}
           </AnimatePresence>
 
           <AnimatePresence>
