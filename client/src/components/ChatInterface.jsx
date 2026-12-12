@@ -70,41 +70,53 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
         )}
       </AnimatePresence>
 
-      {/* هدر (جمع‌وجورتر و کوچک‌تر برای جلوگیری از خفگی صفحه) */}
-      <header className="flex-none w-full pt-safe pb-1 bg-[#F2F2F7]/90 backdrop-blur-xl border-b border-gray-300/30 flex flex-col items-center justify-center relative z-20">
-        <button onClick={onEnd} className="absolute left-2 top-3 flex items-center text-ember-500 hover:text-ember-600 transition-colors z-50 px-2 py-1">
+      {/* هدر بازطراحی شده با Flexbox برای هم‌سویی دقیق */}
+      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7] border-b border-gray-300/30 flex items-center justify-between px-3 z-20 relative">
+        
+        {/* دکمه بستن (سمت چپ، هم‌سو با پروفایل) */}
+        <button onClick={onEnd} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
           <ChevronLeft className="w-5 h-5 rtl:hidden" />
           <ChevronRight className="w-5 h-5 hidden rtl:block" />
-          <span className="text-sm font-semibold ml-1">{t.chats || "بستن"}</span>
+          <span className="text-xs font-bold ml-1">{t.chats || "بستن"}</span>
         </button>
 
+        {/* پروفایل (وسط) */}
+        <div className="flex-1 flex justify-center">
+          <motion.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
+            onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} animate={controls}
+            className="flex flex-col items-center cursor-grab active:cursor-grabbing touch-pan-y bg-transparent will-change-transform">
+            
+            {/* رفع باگ بک‌گراند سفید با اضافه کردن bg-transparent و isolation */}
+            <div className="relative mb-1 w-12 h-12 flex items-center justify-center isolation-isolate transform-gpu">
+              <AnimatePresence mode="popLayout" custom={swipeDir} initial={false}>
+                <motion.div key={avatarKey} custom={swipeDir} variants={avatarVariants}
+                  initial="enter" animate="center" exit="exit"
+                  className={`absolute w-12 h-12 rounded-full bg-gradient-to-br ${avatarGradient} flex items-center justify-center shadow-md`}>
+                  <span className="text-white text-xl font-bold">?</span>
+                </motion.div>
+              </AnimatePresence>
+              {status === "matched" && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
+            </div>
+            
+            <div className="text-center bg-transparent">
+              <h2 className="text-xs font-bold text-charcoal-900 bg-transparent">{t.stranger}</h2>
+              <p className="text-[10px] text-gray-500 font-medium bg-transparent">{statusText}</p>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* فضای خالی سمت راست برای حفظ توازن */}
+        <div className="w-16"></div>
+
+        {/* متن راهنمای کشیدن */}
         <AnimatePresence>
           {isDragging && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className="absolute top-2 text-[11px] font-bold text-ember-500 bg-ember-50 px-3 py-1 rounded-full z-50 pointer-events-none shadow-sm">
+              className="absolute top-10 left-1/2 -translate-x-1/2 text-[11px] font-bold text-ember-500 bg-ember-50 px-3 py-1 rounded-full z-50 pointer-events-none shadow-sm whitespace-nowrap">
               {lang === "fa" ? "برای نفر بعدی بکشید" : "Swipe for next"}
             </motion.div>
           )}
         </AnimatePresence>
-
-        <motion.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
-          onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} animate={controls}
-          className="flex flex-col items-center cursor-grab active:cursor-grabbing w-full max-w-xs touch-pan-y mt-2">
-          <div className="relative mb-1 w-12 h-12 flex items-center justify-center">
-            <AnimatePresence mode="popLayout" custom={swipeDir} initial={false}>
-              <motion.div key={avatarKey} custom={swipeDir} variants={avatarVariants}
-                initial="enter" animate="center" exit="exit"
-                className={`absolute w-12 h-12 rounded-full bg-gradient-to-br ${avatarGradient} flex items-center justify-center shadow-md`}>
-                <span className="text-white text-xl font-bold">?</span>
-              </motion.div>
-            </AnimatePresence>
-            {status === "matched" && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
-          </div>
-          <div className="text-center">
-            <h2 className="text-xs font-bold text-charcoal-900">{t.stranger}</h2>
-            <p className="text-[10px] text-gray-500 font-medium">{statusText}</p>
-          </div>
-        </motion.div>
       </header>
 
       {/* پیام‌ها */}
