@@ -7,6 +7,18 @@ if (import.meta.env.PROD && !WS_URL) {
 }
 
 export function useSocket() {
+
+  // تابع اختصاصی برای لرزش مطمئن (Haptic Feedback)
+  const triggerHaptic = (pattern) => {
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      try {
+        navigator.vibrate(pattern);
+      } catch (e) {
+        console.warn("Vibration API failed:", e);
+      }
+    }
+  };
+
   const wsRef = useRef(null);
   const messageQueue = useRef([]); // رفع باگ P3: صف پیام
   const reconnectAttempts = useRef(0);
@@ -78,7 +90,7 @@ export function useSocket() {
             setStatus("matched"); 
             setMessages([]); 
             setPartnerTyping(false); 
-            if ("vibrate" in navigator) navigator.vibrate([50, 50, 50]);
+            triggerHaptic([100, 50, 100]);
             break;
           case "message":
             setMessages((prev) => [...prev, {
@@ -86,7 +98,7 @@ export function useSocket() {
               text: data.text, sender: "stranger", timestamp: data.timestamp, status: "ok"
             }]);
             setPartnerTyping(false);
-            if ("vibrate" in navigator) navigator.vibrate(30);
+            triggerHaptic([40]);
             if (document.hidden) {
               unreadCountRef.current++;
               document.title = `(${unreadCountRef.current}) پیام جدید | gharibe`;
