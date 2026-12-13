@@ -40,24 +40,46 @@ export default function LandingPage({ onStart, onlineCount }) {
       </header>
 
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 pb-12 w-full max-w-2xl mx-auto">
-        {/* Illustration ... */}
-        <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="relative mb-12">
+        {/* Illustration */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9, y: 20 }} 
+          animate={{ opacity: 1, scale: 1, y: 0 }} 
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} 
+          className="relative mb-12"
+        >
           <div className="flex gap-3 items-end">
-            <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
-              className="relative w-24 h-24 md:w-32 md:h-32 bg-charcoal-700 dark:bg-dark-card rounded-[2.5rem] rounded-br-md shadow-xl shadow-charcoal-700/20 dark:shadow-black/50 flex items-center justify-center overflow-hidden transform-gpu">
+            {/* حباب ذغالی */}
+            <motion.div 
+              animate={{ y: [0, -6, 0] }} 
+              transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
+              style={{ 
+                backgroundColor: '#252525', 
+                boxShadow: '0 20px 25px -5px rgba(37,37,37,0.2)' 
+              }}
+              className="relative w-24 h-24 md:w-32 md:h-32 rounded-[2.5rem] rounded-br-md flex items-center justify-center"
+            >
               <div className="flex gap-2.5 mb-2">
-                <div className="w-2.5 h-2.5 bg-cream-100 dark:bg-dark-text rounded-full" />
-                <div className="w-2.5 h-2.5 bg-cream-100 dark:bg-dark-text rounded-full" />
+                <div style={{ backgroundColor: '#FAF5EB' }} className="w-2.5 h-2.5 rounded-full" />
+                <div style={{ backgroundColor: '#FAF5EB' }} className="w-2.5 h-2.5 rounded-full" />
               </div>
               <svg className="absolute bottom-4 md:bottom-6 w-6 h-3" viewBox="0 0 24 12" fill="none">
-                <path d="M 2 2 Q 12 12 22 2" stroke="currentColor" className="text-cream-100 dark:text-dark-text" strokeWidth="3" strokeLinecap="round" />
+                <path d="M 2 2 Q 12 12 22 2" stroke="#FAF5EB" strokeWidth="3" strokeLinecap="round" />
               </svg>
             </motion.div>
-            <motion.div animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 0.8 }}
-              className="relative w-20 h-20 md:w-24 md:h-24 bg-ember-500 rounded-[2rem] rounded-bl-md shadow-xl shadow-ember-500/30 flex items-center justify-center mb-4 overflow-hidden transform-gpu">
+            
+            {/* حباب نارنجی */}
+            <motion.div 
+              animate={{ y: [0, 6, 0] }} 
+              transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 0.8 }}
+              style={{ 
+                backgroundColor: '#F97316', 
+                boxShadow: '0 20px 25px -5px rgba(249,115,22,0.3)' 
+              }}
+              className="relative w-20 h-20 md:w-24 md:h-24 rounded-[2rem] rounded-bl-md flex items-center justify-center mb-4"
+            >
               <div className="flex gap-2 mb-1">
-                <div className="w-2 h-2 bg-charcoal-700 rounded-full" />
-                <div className="w-2 h-2 bg-charcoal-700 rounded-full" />
+                <div style={{ backgroundColor: '#252525' }} className="w-2 h-2 rounded-full" />
+                <div style={{ backgroundColor: '#252525' }} className="w-2 h-2 rounded-full" />
               </div>
               <svg className="absolute bottom-3 md:bottom-4 w-5 h-2.5" viewBox="0 0 24 12" fill="none">
                 <path d="M 2 2 Q 12 12 22 2" stroke="#252525" strokeWidth="3" strokeLinecap="round" />
@@ -65,6 +87,8 @@ export default function LandingPage({ onStart, onlineCount }) {
             </motion.div>
           </div>
         </motion.div>
+
+        
 
         <motion.h1 initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6 }}
           className="text-4xl md:text-6xl font-extrabold text-charcoal-700 dark:text-dark-text text-center tracking-tight leading-[1.25] md:leading-[1.1] mb-5">
