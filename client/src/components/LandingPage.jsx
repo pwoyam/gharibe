@@ -14,9 +14,11 @@ export default function LandingPage({ onStart, onlineCount }) {
   return (
     <div className="min-h-screen bg-cream-100 dark:bg-dark-bg relative overflow-hidden flex flex-col font-sans transition-colors duration-300">
       
+      {/* پس‌زمینه نوری */}
       <div className="absolute top-[-15%] right-[-15%] w-[500px] h-[500px] bg-ember-500/10 dark:bg-ember-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-ember-300/15 dark:bg-ember-500/5 rounded-full blur-[100px] pointer-events-none" />
 
+      {/* هدر */}
       <header className="relative z-20 flex items-center justify-between px-6 py-5 max-w-6xl mx-auto w-full">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-charcoal-700 dark:bg-ember-500 flex items-center justify-center shadow-md">
@@ -39,8 +41,10 @@ export default function LandingPage({ onStart, onlineCount }) {
         </div>
       </header>
 
+      {/* محتوای اصلی */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 pb-12 w-full max-w-2xl mx-auto">
-        {/* Illustration */}
+        
+        {/* تصویر بالا */}
         <motion.div 
           initial={{ opacity: 0, scale: 0.9, y: 20 }} 
           animate={{ opacity: 1, scale: 1, y: 0 }} 
@@ -48,14 +52,10 @@ export default function LandingPage({ onStart, onlineCount }) {
           className="relative mb-12"
         >
           <div className="flex gap-3 items-end">
-            {/* حباب ذغالی */}
             <motion.div 
               animate={{ y: [0, -6, 0] }} 
               transition={{ repeat: Infinity, duration: 4.5, ease: "easeInOut" }}
-              style={{ 
-                backgroundColor: '#252525', 
-                boxShadow: '0 20px 25px -5px rgba(37,37,37,0.2)' 
-              }}
+              style={{ backgroundColor: '#252525', boxShadow: '0 20px 25px -5px rgba(37,37,37,0.2)' }}
               className="relative w-24 h-24 md:w-32 md:h-32 rounded-[2.5rem] rounded-br-md flex items-center justify-center"
             >
               <div className="flex gap-2.5 mb-2">
@@ -67,14 +67,10 @@ export default function LandingPage({ onStart, onlineCount }) {
               </svg>
             </motion.div>
             
-            {/* حباب نارنجی */}
             <motion.div 
               animate={{ y: [0, 6, 0] }} 
               transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 0.8 }}
-              style={{ 
-                backgroundColor: '#F97316', 
-                boxShadow: '0 20px 25px -5px rgba(249,115,22,0.3)' 
-              }}
+              style={{ backgroundColor: '#F97316', boxShadow: '0 20px 25px -5px rgba(249,115,22,0.3)' }}
               className="relative w-20 h-20 md:w-24 md:h-24 rounded-[2rem] rounded-bl-md flex items-center justify-center mb-4"
             >
               <div className="flex gap-2 mb-1">
@@ -88,8 +84,7 @@ export default function LandingPage({ onStart, onlineCount }) {
           </div>
         </motion.div>
 
-        
-
+        {/* تیتر */}
         <motion.h1 initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6 }}
           className="text-4xl md:text-6xl font-extrabold text-charcoal-700 dark:text-dark-text text-center tracking-tight leading-[1.25] md:leading-[1.1] mb-5">
           {t.headlineBefore}{" "}
@@ -107,6 +102,7 @@ export default function LandingPage({ onStart, onlineCount }) {
           {t.subtitle} <br className="hidden md:block" /> {t.subtitle2}
         </motion.p>
 
+        {/* دکمه شروع */}
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.7, type: "spring" }}
           className="w-full max-w-sm mt-10 bg-white/60 dark:bg-dark-card/60 backdrop-blur-xl border border-white/80 dark:border-dark-border shadow-card dark:shadow-black/50 rounded-[2rem] p-3">
           <button onClick={onStart} className="group relative w-full py-4 rounded-3xl bg-ember-500 text-charcoal-700 font-bold text-lg overflow-hidden transition-all duration-300 hover:shadow-ember hover:-translate-y-0.5 active:translate-y-0">
@@ -124,6 +120,7 @@ export default function LandingPage({ onStart, onlineCount }) {
           </div>
         </motion.div>
 
+        {/* ویژگی‌ها */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 1 }}
           className="w-full mt-16 grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -143,19 +140,21 @@ export default function LandingPage({ onStart, onlineCount }) {
         </motion.div>
       </main>
 
+      {/* فوتر */}
       <footer className="relative z-10 text-center pb-8 pt-4">
         <p className="text-[10px] text-charcoal-400 dark:text-dark-text/50 flex items-center justify-center gap-1">
           {t.madeWith} <Heart className="w-3 h-3 text-ember-500 fill-ember-500" /> {t.footerText}
         </p>
       </footer>
 
-      {/* منوی همبرگری با سوییچ دارک مود */}
+      {/* منوی همبرگری */}
       <AnimatePresence>
         {isMenuOpen && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsMenuOpen(false)} className="fixed inset-0 bg-charcoal-900/30 dark:bg-black/60 backdrop-blur-sm z-40" />
             <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="fixed bottom-0 left-0 right-0 z-50 bg-cream-50 dark:bg-dark-card backdrop-blur-2xl rounded-t-[2.5rem] shadow-[0_-10px_40px_rgb(0,0,0,0.15)] p-6 max-w-md mx-auto w-full border-t border-cream-200 dark:border-dark-border pb-safe">
+              
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-charcoal-700 dark:text-dark-text">{t.menu}</h3>
                 <button onClick={() => setIsMenuOpen(false)} className="p-2 bg-cream-200 dark:bg-dark-bg text-charcoal-500 dark:text-dark-text/70 rounded-full hover:bg-cream-300 dark:hover:bg-dark-border transition-colors">
@@ -163,21 +162,8 @@ export default function LandingPage({ onStart, onlineCount }) {
                 </button>
               </div>
 
-              <div className="space-y-2">
-                {[
-                  { label: t.privacy, desc: t.privacyDesc },
-                  { label: t.terms, desc: t.termsDesc },
-                  { label: t.about, desc: t.aboutDesc },
-                ].map((item, i) => (
-                  <button key={i} className="w-full flex items-center justify-between p-4 bg-white/70 dark:bg-dark-bg/50 hover:bg-white dark:hover:bg-dark-bg rounded-2xl border border-cream-200 dark:border-dark-border transition-colors text-start">
-                    <div>
-                      <div className="text-sm font-bold text-charcoal-700 dark:text-dark-text">{item.label}</div>
-                      <div className="text-xs text-charcoal-400 dark:text-dark-text/50 mt-0.5">{item.desc}</div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-charcoal-400 dark:text-dark-text/40 rtl:rotate-180" />
-                  </button>
-                ))}
-
+              <div className="space-y-3">
+                {/* تغییر تم */}
                 <div className="w-full flex items-center justify-between p-4 bg-white/70 dark:bg-dark-bg/50 rounded-2xl border border-cream-200 dark:border-dark-border">
                   <div className="text-sm font-bold text-charcoal-700 dark:text-dark-text">Theme</div>
                   <button onClick={toggleTheme} className="flex items-center gap-2 px-3 py-1.5 bg-cream-200 dark:bg-dark-border rounded-full transition-colors">
@@ -186,6 +172,7 @@ export default function LandingPage({ onStart, onlineCount }) {
                   </button>
                 </div>
 
+                {/* تغییر زبان */}
                 <div className="w-full flex items-center justify-between p-4 bg-white/70 dark:bg-dark-bg/50 rounded-2xl border border-cream-200 dark:border-dark-border">
                   <div className="text-sm font-bold text-charcoal-700 dark:text-dark-text">{t.language}</div>
                   <div className="flex gap-1 bg-cream-200 dark:bg-dark-border rounded-full p-1">
