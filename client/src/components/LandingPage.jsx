@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ShieldCheck, Zap, Lock, Globe, Heart, ChevronRight, ArrowRight, Moon, Sun } from "lucide-react";
+import { Menu, X, ShieldCheck, Zap, Lock, Globe, Heart, ArrowRight, Moon, Sun } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useTheme } from "../hooks/useTheme";
 
