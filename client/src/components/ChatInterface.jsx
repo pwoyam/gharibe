@@ -5,6 +5,7 @@ import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useState as useStateReact } from "react";
 
 const avatarGradients = [
   "from-blue-400 to-blue-600", "from-purple-400 to-purple-600",
@@ -26,6 +27,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
+  const [replyingTo, setReplyingTo] = useState(null);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -128,7 +130,19 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
           {messages.map((m, i) => {
             const prevMsg = messages[i - 1];
             const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
-            return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
+            return <MessageBubble 
+              key={m.id} 
+              id={m.id}
+              text={m.text} 
+              sender={m.sender} 
+              timestamp={m.timestamp} 
+              status={m.status} 
+              isGrouped={isGrouped} 
+              replyTo={m.replyTo}
+              reactions={m.reactions}
+              onReply={setReplyingTo}
+              onReact={onReact}
+            />;
           })}
 
           {partnerTyping && status === "matched" && <TypingIndicator />}
@@ -162,7 +176,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
       </main>
 
       <div className="flex-none w-full bg-[#F2F2F7] dark:bg-dark-bg z-40 pb-safe transition-colors duration-300">
-        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
+        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} replyingTo={replyingTo} onCancelReply={() => setReplyingTo(null)} />
       </div>
     </div>
   );

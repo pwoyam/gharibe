@@ -161,6 +161,17 @@ export class ChatRoomV2 extends DurableObject {
         return;
       }
 
+      if (data.type === "reaction" && session.partnerId) {
+        const partnerWs = this.socketById.get(session.partnerId);
+        if (partnerWs) {
+          // ارسال به طرف مقابل
+          partnerWs.send(JSON.stringify({ type: "reaction", msgId: data.msgId, emoji: data.emoji }));
+        }
+        // ارسال به خود کاربر برای تایید
+        ws.send(JSON.stringify({ type: "reaction", msgId: data.msgId, emoji: data.emoji }));
+        return;
+      }
+
       if (data.type === "typing" && session.partnerId) {
         const partnerWs = this.socketById.get(session.partnerId);
         const partnerSess = partnerWs ? this.sessions.get(partnerWs) : null;

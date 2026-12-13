@@ -110,7 +110,15 @@ export function useSocket() {
               document.title = `(${unreadCountRef.current}) پیام جدید | gharibe`;
             }
             break;
-          case "message-ack":
+          case "reaction":
+          setMessages((prev) => 
+            prev.map(m => m.id === data.msgId ? { 
+              ...m, 
+              reactions: [...(m.reactions || []), data.emoji] 
+            } : m)
+          );
+          break;
+        case "message-ack":
             setMessages((prev) => prev.map((m) => m.id === data.msgId ? { ...m, status: data.status } : m));
             break;
           case "typing": setPartnerTyping(!!data.isTyping); break;
@@ -144,11 +152,19 @@ export function useSocket() {
 
   const findStranger = useCallback(() => { setStatus("connecting"); setMessages([]); send({ type: "find" }); }, [send]);
   
-  const sendMessage = useCallback((text) => {
+  const sendMessage = useCallback((text, replyTo = null) => {
     if (!text.trim()) return;
     const msgId = crypto.randomUUID();
-    send({ type: "message", text: text.trim(), msgId });
-    setMessages((prev) => [...prev, { id: msgId, text: text.trim(), sender: "self", timestamp: Date.now(), status: "sending" }]);
+    send({ type: "message", text: text.trim(), msgId, replyTo });
+    setMessages((prev) => [...prev, { 
+      id: msgId, 
+      text: text.trim(), 
+      sender: "self", 
+      timestamp: Date.now(), 
+      status: "sending",
+      replyTo: replyTo,
+      reactions: []
+    }]);
   }, [send]);
 
   const sendTyping = useCallback((isTyping) => send({ type: "typing", isTyping }), [send]);
@@ -172,6 +188,6 @@ export function useSocket() {
     connected, status, messages, 
     partnerLeft: status === "disconnected", 
     partnerTyping, rateLimited, onlineCount, 
-    findStranger, sendMessage, sendTyping, nextStranger, endChat 
+    findStranger, sendMessage, sendTyping, nextStranger, endChat, sendReaction 
   };
 }
