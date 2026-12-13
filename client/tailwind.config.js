@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "Estedad FD", "Vazirmatn", "system-ui", "sans-serif"],
       },
       colors: {
         cream: { 50: "#FEFBF6", 100: "#FAF5EB", 200: "#F2E9D8", 300: "#E8DBC4" },

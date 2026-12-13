@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 
-const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8787/ws";
+// در production آدرس باید حتماً از VITE_WS_URL بیاید؛ پیش‌فرض localhost فقط برای dev است
+const WS_URL = import.meta.env.VITE_WS_URL || (import.meta.env.DEV ? "ws://localhost:8787/ws" : "");
+const QUEUEABLE_TYPES = new Set(["find", "next", "end"]);
 
 export function useSocket() {
   const wsRef = useRef(null);
   const messageQueue = useRef([]);
   const reconnectAttempts = useRef(0);
   const unreadCountRef = useRef(0);
+  const statusRef = useRef("idle");
+  const resumeFindRef = useRef(false);
 
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState("idle");
@@ -14,6 +18,8 @@ export function useSocket() {
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
   const [onlineCount, setOnlineCount] = useState(0);
+
+  useEffect(() => { statusRef.current = status; }, [status]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -27,7 +33,10 @@ export function useSocket() {
   }, []);
 
   useEffect(() => {
-    if (!WS_URL) return;
+    if (!WS_URL) {
+      console.error("VITE_WS_URL تنظیم نشده است؛ اتصال برقرار نمی‌شود.");
+      return;
+    }
     
     let isMounted = true;
     let reconnectTimeout;
@@ -39,19 +48,33 @@ export function useSocket() {
 
       ws.onopen = () => {
         setConnected(true);
-        setStatus((prev) => (prev === "reconnecting" ? "idle" : prev));
         reconnectAttempts.current = 0;
-        
-        while (messageQueue.current.length > 0) {
-          const payload = messageQueue.current.shift();
-          ws.send(JSON.stringify(payload));
+
+        // پیام/ری‌اکشن/typing قدیمی نباید به سشن جدید برسد؛ فقط دستورهای مچینگ
+        const pending = messageQueue.current.filter((p) => QUEUEABLE_TYPES.has(p.type));
+        messageQueue.current = [];
+
+        // اگر وسط جستجو قطع شده بودیم و کاربر چیز جدیدی نخواسته، جستجو را ادامه بده
+        if (resumeFindRef.current && !pending.some((p) => p.type === "find" || p.type === "next")) {
+          pending.unshift({ type: "find" });
         }
+        resumeFindRef.current = false;
+
+        pending.forEach((payload) => ws.send(JSON.stringify(payload)));
       };
 
       ws.onclose = () => {
         setConnected(false);
-        setStatus((prev) => (prev === "matched" ? "reconnecting" : "idle"));
         setPartnerTyping(false);
+
+        // سشن سمت سرور با قطع سوکت پاک می‌شود و طرف مقابل partner-left می‌گیرد
+        const current = statusRef.current;
+        if (current === "matched") {
+          setStatus("disconnected");
+        } else if (current === "connecting" || current === "waiting") {
+          resumeFindRef.current = true;
+          setStatus("connecting");
+        }
         
         if (isMounted) {
           const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 10000);
@@ -65,10 +88,11 @@ export function useSocket() {
         try { data = JSON.parse(event.data); } catch { return; }
         
         switch (data.type) {
-          case "online": 
+          case "online": {
             const fakeCount = data.count === 0 ? 10 : 10 + (data.count * 2) - 1;
-            setOnlineCount(fakeCount); 
+            setOnlineCount(fakeCount);
             break;
+          }
           case "waiting": 
             setStatus("waiting"); 
             setPartnerTyping(false); 
@@ -81,7 +105,7 @@ export function useSocket() {
             break;
           case "message":
             setMessages((prev) => [...prev, {
-              id: `${data.timestamp}-${Math.random()}`,
+              id: data.msgId || `${data.timestamp}-${Math.random()}`,
               text: data.text,
               sender: "stranger",
               timestamp: data.timestamp,
