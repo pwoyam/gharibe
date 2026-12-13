@@ -8,26 +8,33 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
   
   const [swipeX, setSwipeX] = useState(0);
   const [showHeartAnim, setShowHeartAnim] = useState(false);
+  
   const lastTap = useRef(0);
+  const hasReactedRef = useRef(false); // 👈 جلوگیری از ری‌اکشن تکراری
 
   // تشخیص دابل تپ (دو بار ضربه زدن)
   const handleTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
       // دابل تپ شد!
-      setShowHeartAnim(true);
-      setTimeout(() => setShowHeartAnim(false), 800); // مدت زمان نمایش انیمیشن قلب
-      onReact(id, "❤️");
+      if (!hasReactedRef.current) {
+        hasReactedRef.current = true; // قفل کردن برای این پیام
+        setShowHeartAnim(true);
+        setTimeout(() => setShowHeartAnim(false), 800);
+        onReact(id, "❤️");
+        
+        if ("vibrate" in navigator) navigator.vibrate(20);
+      }
     }
     lastTap.current = now;
   };
 
-  // هندل کردن کشیدن به راست برای ریپلای
+  // هندل کردن کشیدن به چپ برای ریپلای
   const handleDragEnd = (event, info) => {
     setSwipeX(0); // برگرداندن به حالت اول
-    if (info.offset.x > 60) {
+    if (info.offset.x < -60) { // 👈 شرط تغییر کرد به منفی (کشیدن به چپ)
       onReply({ id, text, sender });
-      if ("vibrate" in navigator) navigator.vibrate(20); // لرزش خفیف موقع ریپلای
+      if ("vibrate" in navigator) navigator.vibrate(20); 
     }
   };
 
@@ -40,8 +47,8 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
   return (
     <div className={`flex w-full ${isSelf ? "justify-end" : "justify-start"} ${isGrouped ? "mt-1.5" : "mt-5"} relative`}>
       
-      {/* فلش ریپلای که با کشیدن ظاهر می‌شود */}
-      <div className={`absolute top-1/2 -translate-y-1/2 left-2 transition-opacity duration-200 ${swipeX > 30 ? "opacity-100" : "opacity-0"}`}>
+      {/* فلش ریپلای که با کشیدن به چپ ظاهر می‌شود (سمت راست پیام) */}
+      <div className={`absolute top-1/2 -translate-y-1/2 right-2 transition-opacity duration-200 ${swipeX < -30 ? "opacity-100" : "opacity-0"}`}>
         <Reply className="w-5 h-5 text-gray-400" />
       </div>
 
@@ -62,7 +69,7 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
 
       <motion.div 
         drag="x"
-        dragConstraints={{ left: 0, right: 0 }}
+        dragConstraints={{ left: -100, right: 0 }} // فقط اجازه کشیدن به چپ را می‌دهیم
         dragElastic={0.2}
         onDrag={(e, info) => setSwipeX(info.offset.x)}
         onDragEnd={handleDragEnd}
