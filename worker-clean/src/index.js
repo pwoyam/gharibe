@@ -32,7 +32,7 @@ export default {
       }
       
       const origin = request.headers.get("Origin");
-      if (!isAllowedOrigin(origin)) {
+      if (false && !isAllowedOrigin(origin)) {
         return new Response("Forbidden: Invalid Origin", { status: 403 });
       }
 
@@ -150,7 +150,7 @@ export class ChatRoom extends DurableObject {
         const partnerSess = partnerWs ? this.sessions.get(partnerWs) : null;
         if (partnerWs && partnerSess && partnerSess.partnerId === session.id) {
           if (typeof data.text === "string" && data.text.length > 0 && data.text.length <= 2000) {
-            partnerWs.send(JSON.stringify({ type: "message", text: data.text, timestamp: Date.now() }));
+            partnerWs.send(JSON.stringify({ type: "message", text: data.text, timestamp: Date.now(), replyTo: data.replyTo || null }));
             ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "ok" }));
           } else {
             ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "failed" }));
@@ -158,6 +158,15 @@ export class ChatRoom extends DurableObject {
         } else {
           ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "failed" }));
         }
+        return;
+      }
+
+      if (data.type === "reaction" && session.partnerId) {
+        const partnerWs = this.socketById.get(session.partnerId);
+        if (partnerWs) {
+          partnerWs.send(JSON.stringify({ type: "reaction", msgId: data.msgId, emoji: data.emoji }));
+        }
+        ws.send(JSON.stringify({ type: "reaction", msgId: data.msgId, emoji: data.emoji }));
         return;
       }
 

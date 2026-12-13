@@ -1,64 +1,74 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Reply, Smile } from "lucide-react";
-
-const EMOJIS = ["❤️", "😂", "👍", "😮", "😢"];
+import { Reply, Heart } from "lucide-react";
 
 export default function MessageBubble({ id, text, sender, timestamp, status = "ok", isGrouped = false, replyTo, reactions = [], onReply, onReact }) {
   const isSelf = sender === "self";
   const time = new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const [showMenu, setShowMenu] = useState(false);
-  const longPressTimer = useRef(null);
+  
+  const [swipeX, setSwipeX] = useState(0);
+  const [showHeartAnim, setShowHeartAnim] = useState(false);
+  const lastTap = useRef(0);
 
-  // منطق نگه داشتن (Long Press) برای موبایل
-  const handleTouchStart = () => {
-    longPressTimer.current = setTimeout(() => setShowMenu(true), 500);
-  };
-  const handleTouchEnd = () => {
-    clearTimeout(longPressTimer.current);
-  };
-
-  // منطق کلیک راست برای دسکتاپ
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-    setShowMenu(true);
+  // تشخیص دابل تپ (دو بار ضربه زدن)
+  const handleTap = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 300) {
+      // دابل تپ شد!
+      setShowHeartAnim(true);
+      setTimeout(() => setShowHeartAnim(false), 800); // مدت زمان نمایش انیمیشن قلب
+      onReact(id, "❤️");
+    }
+    lastTap.current = now;
   };
 
-  // گروه‌بندی ری‌اکشن‌ها (نمایش تعداد)
+  // هندل کردن کشیدن به راست برای ریپلای
+  const handleDragEnd = (event, info) => {
+    setSwipeX(0); // برگرداندن به حالت اول
+    if (info.offset.x > 60) {
+      onReply({ id, text, sender });
+      if ("vibrate" in navigator) navigator.vibrate(20); // لرزش خفیف موقع ریپلای
+    }
+  };
+
+  // گروه‌بندی ری‌اکشن‌ها
   const reactionCounts = reactions.reduce((acc, emoji) => {
     acc[emoji] = (acc[emoji] || 0) + 1;
     return acc;
   }, {});
 
   return (
-    <div className={`animate-msg flex w-full ${isSelf ? "justify-end" : "justify-start"} ${isGrouped ? "mt-1.5" : "mt-5"} relative`}>
+    <div className={`flex w-full ${isSelf ? "justify-end" : "justify-start"} ${isGrouped ? "mt-1.5" : "mt-5"} relative`}>
       
-      {/* منوی شناور (Long-Press / Right-Click) */}
+      {/* فلش ریپلای که با کشیدن ظاهر می‌شود */}
+      <div className={`absolute top-1/2 -translate-y-1/2 left-2 transition-opacity duration-200 ${swipeX > 30 ? "opacity-100" : "opacity-0"}`}>
+        <Reply className="w-5 h-5 text-gray-400" />
+      </div>
+
+      {/* انیمیشن قلب هنگام دابل تپ */}
       <AnimatePresence>
-        {showMenu && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} onTouchStart={() => setShowMenu(false)} />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.8, y: 10 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
-              exit={{ opacity: 0, scale: 0.8 }}
-              className={`absolute z-50 bottom-full mb-2 flex items-center gap-1 bg-white dark:bg-dark-card shadow-xl border border-gray-100 dark:border-dark-border rounded-full p-1.5 ${isSelf ? 'right-0' : 'left-0'}`}
-            >
-              {EMOJIS.map(emoji => (
-                <button key={emoji} onClick={() => { onReact(id, emoji); setShowMenu(false); }} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 dark:hover:bg-dark-border rounded-full text-lg transition-colors">
-                  {emoji}
-                </button>
-              ))}
-              <div className="w-[1px] h-6 bg-gray-200 dark:bg-dark-border mx-1" />
-              <button onClick={() => { onReply({ id, text, sender }); setShowMenu(false); }} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:bg-gray-100 dark:hover:bg-dark-border rounded-full transition-colors">
-                <Reply className="w-4 h-4" />
-              </button>
-            </motion.div>
-          </>
+        {showHeartAnim && (
+          <motion.div
+            initial={{ scale: 0, opacity: 0, y: 0 }}
+            animate={{ scale: [0, 1.5, 1], opacity: 1, y: -20 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="absolute z-50 pointer-events-none top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+          >
+            <Heart className="w-10 h-10 text-red-500 fill-red-500 drop-shadow-lg" />
+          </motion.div>
         )}
       </AnimatePresence>
 
-      <div className={`flex flex-col max-w-[80%] md:max-w-[70%] ${isSelf ? "items-end" : "items-start"}`}>
+      <motion.div 
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.2}
+        onDrag={(e, info) => setSwipeX(info.offset.x)}
+        onDragEnd={handleDragEnd}
+        onTap={handleTap}
+        className={`flex flex-col max-w-[80%] md:max-w-[70%] ${isSelf ? "items-end" : "items-start"} select-none touch-pan-y`}
+      >
         
         {/* بخش ریپلای */}
         {replyTo && (
@@ -70,11 +80,7 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
 
         {/* حباب اصلی پیام */}
         <div
-          onContextMenu={handleContextMenu}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          onTouchMove={handleTouchEnd}
-          className={`px-5 py-3 text-[15px] md:text-[16px] leading-relaxed whitespace-pre-wrap break-words rounded-[1.5rem] shadow-sm transition-all duration-300 cursor-pointer select-none ${
+          className={`px-5 py-3 text-[15px] md:text-[16px] leading-relaxed whitespace-pre-wrap break-words rounded-[1.5rem] shadow-sm transition-all duration-300 cursor-pointer ${
             isSelf
               ? (status === "failed" ? "bg-red-500 text-white" : "bg-ember-500 text-charcoal-900 shadow-ember-500/20")
               : "bg-white dark:bg-dark-card text-charcoal-900 dark:text-dark-text border border-gray-100 dark:border-dark-border"
@@ -99,7 +105,7 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
         <span className="text-[10px] font-medium text-gray-400 dark:text-dark-text/40 mt-1.5 mx-2">
           {time}
         </span>
-      </div>
+      </motion.div>
     </div>
   );
 }
