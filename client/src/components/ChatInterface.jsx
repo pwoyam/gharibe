@@ -5,7 +5,6 @@ import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useLanguage } from "../i18n/LanguageContext";
-import { useState as useStateReact } from "react";
 
 const avatarGradients = [
   "from-blue-400 to-blue-600", "from-purple-400 to-purple-600",
@@ -19,7 +18,7 @@ const avatarVariants = {
   exit: (dir) => ({ x: dir === "left" ? -250 : 250, opacity: 0, scale: 0.8, transition: { duration: 0.2 } }),
 };
 
-export default function ChatInterface({ status, messages, partnerTyping, rateLimited, onSend, onTyping, onNext, onEnd }) {
+export default function ChatInterface({ status, messages, partnerTyping, rateLimited, onSend, onTyping, onNext, onEnd, onReact }) {
   const scrollRef = useRef(null);
   const { t, lang } = useLanguage();
   const controls = useAnimation();
@@ -63,6 +62,11 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     } else {
       controls.start({ x: 0, transition: { type: "spring", stiffness: 300, damping: 20 } });
     }
+  };
+
+  const handleSend = (text, replyData) => {
+    onSend(text, replyData);
+    setReplyingTo(null);
   };
 
   return (
@@ -130,19 +134,21 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
           {messages.map((m, i) => {
             const prevMsg = messages[i - 1];
             const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
-            return <MessageBubble 
-              key={m.id} 
-              id={m.id}
-              text={m.text} 
-              sender={m.sender} 
-              timestamp={m.timestamp} 
-              status={m.status} 
-              isGrouped={isGrouped} 
-              replyTo={m.replyTo}
-              reactions={m.reactions}
-              onReply={setReplyingTo}
-              onReact={onReact}
-            />;
+            return (
+              <MessageBubble 
+                key={m.id} 
+                id={m.id}
+                text={m.text} 
+                sender={m.sender} 
+                timestamp={m.timestamp} 
+                status={m.status} 
+                isGrouped={isGrouped} 
+                replyTo={m.replyTo}
+                reactions={m.reactions}
+                onReply={setReplyingTo}
+                onReact={onReact}
+              />
+            );
           })}
 
           {partnerTyping && status === "matched" && <TypingIndicator />}
@@ -176,7 +182,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
       </main>
 
       <div className="flex-none w-full bg-[#F2F2F7] dark:bg-dark-bg z-40 pb-safe transition-colors duration-300">
-        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} replyingTo={replyingTo} onCancelReply={() => setReplyingTo(null)} />
+        <ChatInput onSend={handleSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} replyingTo={replyingTo} onCancelReply={() => setReplyingTo(null)} />
       </div>
     </div>
   );

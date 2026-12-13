@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useSocket } from "./hooks/useSocket.js";
 import LandingPage from "./components/LandingPage.jsx";
@@ -9,32 +9,11 @@ export default function App() {
   
   const { 
     status, messages, partnerTyping, rateLimited, onlineCount, 
-    findStranger, sendMessage, sendTyping, nextStranger, endChat 
+    findStranger, sendMessage, sendTyping, nextStranger, endChat, sendReaction 
   } = useSocket();
 
-  // 🪄 معجزه‌ی VisualViewport برای WebView ها و آیفون
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.visualViewport) {
-        document.documentElement.style.setProperty('--app-height', `${window.visualViewport.height}px`);
-        window.scrollTo(0, 0); // جلوگیری از پرش صفحه
-      } else {
-        document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
-      }
-    };
-    
-    handleResize();
-    window.visualViewport?.addEventListener('resize', handleResize);
-    window.visualViewport?.addEventListener('scroll', handleResize);
-    
-    return () => {
-      window.visualViewport?.removeEventListener('resize', handleResize);
-      window.visualViewport?.removeEventListener('scroll', handleResize);
-    };
-  }, []);
-
   return (
-    <div className="w-full relative overflow-hidden" style={{ height: 'var(--app-height)' }}>
+    <div className="h-full w-full relative overflow-hidden">
       <AnimatePresence mode="wait">
         {screen === "landing" ? (
           <motion.div
@@ -42,7 +21,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.02, transition: { duration: 0.2 } }}
-            className="h-full w-full overflow-y-auto overflow-x-hidden"
+            className="h-full w-full overflow-y-auto"
           >
             <LandingPage 
               onStart={() => { setScreen("chat"); findStranger(); }} 
@@ -55,7 +34,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.02, transition: { duration: 0.2 } }}
-            className="h-full w-full flex flex-col"
+            className="h-full w-full"
           >
             <ChatInterface
               status={status}
@@ -66,6 +45,7 @@ export default function App() {
               onTyping={sendTyping}
               onNext={nextStranger}
               onEnd={() => { endChat(); setScreen("landing"); }}
+              onReact={sendReaction}
             />
           </motion.div>
         )}
