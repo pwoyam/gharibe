@@ -6,7 +6,7 @@ compatibility_date = "2026-12-01"
 name = "CHAT_ROOM"
 class_name = "ChatRoomV2"
 
+# اولین deploy این Worker روی این اکانت: فقط ساخت کلاس، بدون حذف کلاس قبلی
 [[migrations]]
-tag = "v4-final-fix"
-deleted_classes = ["ChatRoom"]
+tag = "v1"
 new_sqlite_classes = ["ChatRoomV2"]
