@@ -4,8 +4,9 @@ compatibility_date = "2026-12-01"
 
 [[durable_objects.bindings]]
 name = "CHAT_ROOM"
-class_name = "ChatRoom"
+class_name = "ChatRoomV2"
 
 [[migrations]]
-tag = "v1"
-new_sqlite_classes = ["ChatRoom"]
+tag = "v4-final-fix"
+deleted_classes = ["ChatRoom"]
+new_sqlite_classes = ["ChatRoomV2"]

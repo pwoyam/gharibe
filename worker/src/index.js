@@ -6,7 +6,6 @@ const ALLOWED_ORIGINS = [
   "http://localhost:4173"
 ];
 
-// رفع باگ P0: بررسی دقیق و امن Origin
 const isAllowedOrigin = (origin) => {
   if (!origin) return false;
   try {
@@ -38,8 +37,7 @@ export default {
       }
 
       const id = env.CHAT_ROOM.idFromName("global");
-      const stub = env.CHAT_ROOM.get(id);
-      return stub.fetch(request);
+      return env.CHAT_ROOM.get(id).fetch(request);
     }
     if (url.pathname === "/health") {
       return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
@@ -48,7 +46,7 @@ export default {
   },
 };
 
-export class ChatRoom extends DurableObject {
+export class ChatRoomV2 extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sessions = new Map();
@@ -117,7 +115,6 @@ export class ChatRoom extends DurableObject {
         this.waitingQueue.push(session.id);
         ws.send(JSON.stringify({ type: "waiting" }));
 
-        // رفع باگ P4: منطق دقیق‌تر برای Matching
         while (this.waitingQueue.length >= 2) {
           const idA = this.waitingQueue.shift();
           const idB = this.waitingQueue.shift();
@@ -151,14 +148,9 @@ export class ChatRoom extends DurableObject {
       if (data.type === "message" && session.partnerId) {
         const partnerWs = this.socketById.get(session.partnerId);
         const partnerSess = partnerWs ? this.sessions.get(partnerWs) : null;
-
         if (partnerWs && partnerSess && partnerSess.partnerId === session.id) {
           if (typeof data.text === "string" && data.text.length > 0 && data.text.length <= 2000) {
-            partnerWs.send(JSON.stringify({
-              type: "message",
-              text: data.text,
-              timestamp: Date.now(),
-            }));
+            partnerWs.send(JSON.stringify({ type: "message", text: data.text, timestamp: Date.now() }));
             ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "ok" }));
           } else {
             ws.send(JSON.stringify({ type: "message-ack", msgId: data.msgId, status: "failed" }));
@@ -192,12 +184,10 @@ export class ChatRoom extends DurableObject {
     if (session.partnerId) {
       const partnerWs = this.socketById.get(session.partnerId);
       const partnerSess = partnerWs ? this.sessions.get(partnerWs) : null;
-      
       if (partnerWs && partnerSess) {
         partnerSess.partnerId = null;
         partnerSess.state = "idle";
         partnerWs.serializeAttachment(partnerSess);
-        // رفع باگ P5: پاک کردن وضعیت تایپ شریک
         partnerWs.send(JSON.stringify({ type: "typing", isTyping: false }));
         partnerWs.send(JSON.stringify({ type: "partner-left" }));
       }
@@ -219,7 +209,6 @@ export class ChatRoom extends DurableObject {
   }
 
   async webSocketError(ws, error) {
-    console.error("WebSocket error:", error);
     this.webSocketClose(ws);
   }
 }

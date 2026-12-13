@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import { UserX, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 import ChatInput from "./ChatInput.jsx";
 import TypingIndicator from "./TypingIndicator.jsx";
 import { useLanguage } from "../i18n/LanguageContext";
-import { useBot } from "../hooks/useBot";
 
 const avatarGradients = [
   "from-blue-400 to-blue-600", "from-purple-400 to-purple-600",
@@ -24,69 +23,38 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const { t, lang } = useLanguage();
   const controls = useAnimation();
   const [isDragging, setIsDragging] = useState(false);
-  
   const [avatarGradient, setAvatarGradient] = useState(avatarGradients[0]);
   const [avatarKey, setAvatarKey] = useState(0);
   const [swipeDir, setSwipeDir] = useState("left");
 
-  // 🎭 استیت برای فریب دادن کاربر (پس از ۵ ثانیه)
-  const [isFakeMatch, setIsFakeMatch] = useState(false);
-
-  const isWaiting = status === "connecting" || status === "waiting";
-  const isDisconnected = status === "disconnected";
-
-  // 🤖 فعال‌سازی ربات فقط زمانی که isFakeMatch روشن شود
-  const { botMessages, botTyping, handleUserMessage } = useBot(isFakeMatch, lang);
-
-  // ⏱️ تایمر ۵ ثانیه‌ای برای تبدیل انتظار به "اتصال فیک"
   useEffect(() => {
-    // اگر به کاربر واقعی وصل شدیم، فیک را غیرفعال کن
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = "auto"; };
+  }, []);
+
+  useEffect(() => {
     if (status === "matched") {
-      setIsFakeMatch(false);
-      return;
-    }
-
-    // اگر در حال جستجو هستیم، ۵ ثانیه صبر کن
-    if (isWaiting) {
-      const timer = setTimeout(() => {
-        setIsFakeMatch(true);
-      }, 10000); // 👈 ۱۰ ثانیه دقیقا
-      return () => clearTimeout(timer);
-    }
-
-    // اگر قطع شد یا بستیم، فیک را غیرفعال کن
-    if (isDisconnected || status === "idle") {
-      setIsFakeMatch(false);
-    }
-  }, [status, isWaiting, isDisconnected]);
-
-  // آیا از نظر بصری متصل هستیم؟ (یا واقعی یا فیک)
-  const visuallyMatched = status === "matched" || isFakeMatch;
-
-  // پیام‌هایی که باید نمایش داده شوند
-  const displayMessages = isFakeMatch ? botMessages : messages;
-  const displayTyping = isFakeMatch ? botTyping : partnerTyping;
-
-  useEffect(() => {
-    if (visuallyMatched) {
       setAvatarGradient(avatarGradients[Math.floor(Math.random() * avatarGradients.length)]);
       setAvatarKey((prev) => prev + 1);
     }
-  }, [visuallyMatched]);
+  }, [status]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [displayMessages, displayTyping]);
+  }, [messages, status, partnerTyping]);
 
-  // متن وضعیت هدر
-  const statusText = visuallyMatched ? t.statusMatched : isDisconnected ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال..." : t.lookingForSomeone;
+  const inputDisabled = status !== "matched";
+  const isDisconnected = status === "disconnected";
+  const isWaiting = status === "connecting" || status === "waiting";
+
+  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال..." : isWaiting ? t.statusConnecting : t.statusIdle;
 
   const handleDragEnd = (event, info) => {
     setIsDragging(false);
     const threshold = 60;
     const isSwipeLeft = info.offset.x < -threshold;
     const isSwipeRight = info.offset.x > threshold;
-    if ((isSwipeLeft || isSwipeRight) && !isDisconnected && !isWaiting && !isFakeMatch) {
+    if ((isSwipeLeft || isSwipeRight) && !isDisconnected && !isWaiting) {
       setSwipeDir(isSwipeLeft ? "left" : "right");
       controls.start({ x: 0, transition: { type: "spring", stiffness: 300, damping: 20 } });
       onNext();
@@ -95,27 +63,8 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     }
   };
 
-  // مدیریت ارسال پیام (با useCallback برای جلوگیری از باگ کیبورد در iOS)
-  const handleSend = useCallback((text) => {
-    if (isFakeMatch) {
-      handleUserMessage(text);
-    } else {
-      onSend(text);
-    }
-  }, [isFakeMatch, handleUserMessage, onSend]);
-
-  // دکمه بعدی (چه در چت واقعی، چه در چت فیک)
-  const handleNextClick = () => {
-    // اگر در حال چت با ربات بودیم، حالت را ریست می‌کنیم
-    if (isFakeMatch) {
-      setIsFakeMatch(false);
-      // پیام‌های ربات پاک می‌شوند چون useBot غیرفعال می‌شود
-    }
-    onNext(); // ارسال سیگنال به سرور برای پیدا کردن کاربر واقعی
-  };
-
   return (
-    <div className="h-full w-full flex flex-col bg-[#F2F2F7] font-sans relative overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-[#F2F2F7] dark:bg-dark-bg font-sans relative overflow-hidden transition-colors duration-300">
       
       <AnimatePresence>
         {rateLimited && (
@@ -126,16 +75,15 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
         )}
       </AnimatePresence>
 
-      {/* هدر */}
-      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7] border-b border-gray-300/30 flex items-center justify-between px-3 z-20 relative">
-        <button onClick={() => { setIsFakeMatch(false); onEnd(); }} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
+      <header className="flex-none w-full pt-safe pb-2 bg-[#F2F2F7] dark:bg-dark-bg border-b border-gray-300/30 dark:border-dark-border flex items-center justify-between px-3 z-20 relative transition-colors duration-300">
+        <button onClick={onEnd} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
           <ChevronLeft className="w-5 h-5 rtl:hidden" />
           <ChevronRight className="w-5 h-5 hidden rtl:block" />
           <span className="text-xs font-bold ml-1">{t.chats || "بستن"}</span>
         </button>
 
         <div className="flex-1 flex justify-center">
-          <motion.div drag={isFakeMatch ? "none" : "x"} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
+          <motion.div drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.4}
             onDragStart={() => setIsDragging(true)} onDragEnd={handleDragEnd} animate={controls}
             className="flex flex-col items-center cursor-grab active:cursor-grabbing touch-pan-y bg-transparent will-change-transform">
             <div className="relative mb-1 w-12 h-12 flex items-center justify-center isolation-isolate transform-gpu">
@@ -146,11 +94,11 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
                   <span className="text-white text-xl font-bold">?</span>
                 </motion.div>
               </AnimatePresence>
-              {visuallyMatched && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow-sm z-10" />}
+              {status === "matched" && <div className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-dark-card shadow-sm z-10" />}
             </div>
             <div className="text-center bg-transparent">
-              <h2 className="text-xs font-bold text-charcoal-900 bg-transparent">{t.stranger}</h2>
-              <p className="text-[10px] text-gray-500 font-medium bg-transparent">
+              <h2 className="text-xs font-bold text-charcoal-900 dark:text-dark-text bg-transparent">{t.stranger}</h2>
+              <p className="text-[10px] text-gray-500 dark:text-dark-text/50 font-medium bg-transparent">
                 {statusText}
               </p>
             </div>
@@ -162,47 +110,50 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
         <AnimatePresence>
           {isDragging && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className="absolute top-10 left-1/2 -translate-x-1/2 text-[11px] font-bold text-ember-500 bg-ember-50 px-3 py-1 rounded-full z-50 pointer-events-none shadow-sm whitespace-nowrap">
+              className="absolute top-10 left-1/2 -translate-x-1/2 text-[11px] font-bold text-ember-500 bg-ember-50 dark:bg-dark-card px-3 py-1 rounded-full z-50 pointer-events-none shadow-sm whitespace-nowrap">
               {lang === "fa" ? "برای نفر بعدی بکشید" : "Swipe for next"}
             </motion.div>
           )}
         </AnimatePresence>
       </header>
 
-      {/* پیام‌ها */}
       <main ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-2 scrollbar-thin">
         <div className="max-w-3xl mx-auto w-full flex flex-col justify-end min-h-full pb-2">
-          
-          {displayMessages.map((m, i) => {
-            const prevMsg = displayMessages[i - 1];
+          {status === "matched" && messages.length > 0 && (
+            <div className="flex justify-center pb-2 mt-2">
+              <div className="text-[10px] font-semibold text-gray-500 dark:text-dark-text/40 uppercase tracking-widest">{t.youAreConnected}</div>
+            </div>
+          )}
+
+          {messages.map((m, i) => {
+            const prevMsg = messages[i - 1];
             const isGrouped = prevMsg && prevMsg.sender === m.sender && (m.timestamp - prevMsg.timestamp < 120000);
             return <MessageBubble key={m.id} text={m.text} sender={m.sender} timestamp={m.timestamp} status={m.status} isGrouped={isGrouped} />;
           })}
 
-          {displayTyping && <TypingIndicator />}
+          {partnerTyping && status === "matched" && <TypingIndicator />}
 
-          {/* حالت انتظار (فقط ۵ ثانیه اول) */}
-          {isWaiting && !isFakeMatch && (
+          {isWaiting && (
             <div className="flex flex-col items-center justify-center py-6 mt-4">
               <div className="flex gap-1.5 mb-2">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" style={{ animationDelay: `${i * 0.15}s`, animationDuration: "0.8s" }} />
+                  <div key={i} className="w-2 h-2 rounded-full bg-gray-400 dark:bg-dark-border animate-bounce" style={{ animationDelay: `${i * 0.15}s`, animationDuration: "0.8s" }} />
                 ))}
               </div>
-              <p className="text-xs font-medium text-gray-500">
+              <p className="text-xs font-medium text-gray-500 dark:text-dark-text/50">
                 {status === "connecting" ? t.connectingToStranger : t.lookingForSomeone}
               </p>
             </div>
           )}
 
-          {isDisconnected && !isFakeMatch && (
+          {isDisconnected && (
             <div className="animate-msg flex flex-col items-center py-6 mt-4">
-              <div className="w-12 h-12 bg-[#E5E5EA] rounded-full flex items-center justify-center mb-3">
-                <UserX className="w-5 h-5 text-gray-500" />
+              <div className="w-12 h-12 bg-[#E5E5EA] dark:bg-dark-card rounded-full flex items-center justify-center mb-3">
+                <UserX className="w-5 h-5 text-gray-500 dark:text-dark-text/50" />
               </div>
-              <h3 className="text-sm font-bold text-charcoal-900 mb-1">{t.strangerLeftTitle}</h3>
-              <p className="text-[11px] text-gray-500 mb-4 text-center max-w-xs">{t.strangerLeftDesc}</p>
-              <button onClick={handleNextClick} className="px-4 py-2 rounded-full bg-ember-500 text-charcoal-900 font-bold text-xs shadow-sm active:scale-95 transition-all flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-charcoal-900 dark:text-dark-text mb-1">{t.strangerLeftTitle}</h3>
+              <p className="text-[11px] text-gray-500 dark:text-dark-text/50 mb-4 text-center max-w-xs">{t.strangerLeftDesc}</p>
+              <button onClick={onNext} className="px-4 py-2 rounded-full bg-ember-500 text-charcoal-900 font-bold text-xs shadow-sm active:scale-95 transition-all flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> {t.findNewStranger}
               </button>
             </div>
@@ -210,14 +161,8 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
         </div>
       </main>
 
-      {/* ورودی */}
-      <div className="flex-none w-full bg-[#F2F2F7] z-40 pb-safe">
-        <ChatInput 
-          onSend={handleSend} 
-          onTyping={visuallyMatched ? onTyping : undefined} 
-          onNext={handleNextClick} 
-          disabled={!visuallyMatched && !isDisconnected} 
-        />
+      <div className="flex-none w-full bg-[#F2F2F7] dark:bg-dark-bg z-40 pb-safe transition-colors duration-300">
+        <ChatInput onSend={onSend} onTyping={onTyping} onNext={onNext} disabled={inputDisabled} />
       </div>
     </div>
   );

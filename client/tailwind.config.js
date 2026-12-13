@@ -1,15 +1,17 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class', // 👈 فعال‌سازی دارک مود بر اساس کلاس
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "Vazirmatn", "Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "system-ui", "sans-serif"],
       },
       colors: {
         cream: { 50: "#FEFBF6", 100: "#FAF5EB", 200: "#F2E9D8", 300: "#E8DBC4" },
         charcoal: { 50: "#F5F5F5", 100: "#E5E5E5", 400: "#4A4A4A", 500: "#3A3A3A", 700: "#252525", 900: "#151515" },
         ember: { 50: "#FFF3EA", 100: "#FFE5D3", 300: "#FFA366", 400: "#FF8C42", 500: "#F97316", 600: "#EA580C" },
+        dark: { bg: "#121212", card: "#1E1E1E", border: "#333333", text: "#EDEDED" }
       },
       boxShadow: {
         soft: "0 2px 20px rgba(0,0,0,0.04)",
