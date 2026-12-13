@@ -5,6 +5,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 export default function ChatInput({ onSend, onTyping, onNext, disabled, replyingTo, onCancelReply }) {
   const [value, setValue] = useState("");
   const textareaRef = useRef(null);
+  const isTypingRef = useRef(false);
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -14,22 +15,30 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled, replying
     }
   }, [value]);
 
+  // typing فقط هنگام تغییر وضعیت ارسال می‌شود (نه روی هر کاراکتر)
   useEffect(() => {
-    if (!onTyping || disabled) return;
-    if (value.trim().length > 0) {
-      onTyping(true);
-      const timer = setTimeout(() => onTyping(false), 2000);
-      return () => clearTimeout(timer);
-    } else {
-      onTyping(false);
+    if (!onTyping) return;
+    if (disabled) {
+      isTypingRef.current = false;
+      return;
     }
+    if (value.trim().length === 0) {
+      if (isTypingRef.current) { isTypingRef.current = false; onTyping(false); }
+      return;
+    }
+    if (!isTypingRef.current) { isTypingRef.current = true; onTyping(true); }
+    const timer = setTimeout(() => {
+      isTypingRef.current = false;
+      onTyping(false);
+    }, 2000);
+    return () => clearTimeout(timer);
   }, [value, onTyping, disabled]);
 
   const handleSend = () => {
     if (!value.trim() || disabled) return;
     onSend(value, replyingTo);
     setValue("");
-    onTyping?.(false);
+    // اثر بالا با خالی‌شدن value، typing=false را می‌فرستد
   };
 
   const handleKeyDown = (e) => {
@@ -46,7 +55,7 @@ export default function ChatInput({ onSend, onTyping, onNext, disabled, replying
             <div className="w-1 h-8 bg-ember-500 rounded-full" />
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] font-bold text-ember-600 dark:text-ember-400">
-                Replying to {replyingTo.sender === "self" ? "Yourself" : "Stranger"}
+                {t.replyingTo} {replyingTo.sender === "self" ? t.you : t.stranger}
               </span>
               <span className="text-xs text-gray-600 dark:text-dark-text/70 truncate">{replyingTo.text}</span>
             </div>

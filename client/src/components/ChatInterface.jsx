@@ -40,6 +40,11 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
     }
   }, [status]);
 
+  // ریپلای مربوط به همین مکالمه است؛ با پایان/تغییر مکالمه پاک می‌شود
+  useEffect(() => {
+    if (status !== "matched") setReplyingTo(null);
+  }, [status]);
+
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, status, partnerTyping]);
@@ -48,7 +53,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
   const isDisconnected = status === "disconnected";
   const isWaiting = status === "connecting" || status === "waiting";
 
-  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : status === "reconnecting" ? "در حال اتصال..." : isWaiting ? t.statusConnecting : t.statusIdle;
+  const statusText = status === "matched" ? t.statusMatched : status === "disconnected" ? t.statusDisconnected : isWaiting ? t.statusConnecting : t.statusIdle;
 
   const handleDragEnd = (event, info) => {
     setIsDragging(false);
@@ -85,7 +90,7 @@ export default function ChatInterface({ status, messages, partnerTyping, rateLim
         <button onClick={onEnd} className="flex items-center text-ember-500 hover:text-ember-600 transition-colors w-16">
           <ChevronLeft className="w-5 h-5 rtl:hidden" />
           <ChevronRight className="w-5 h-5 hidden rtl:block" />
-          <span className="text-xs font-bold ml-1">{t.chats || "بستن"}</span>
+          <span className="text-xs font-bold ms-1">{t.chats || "بستن"}</span>
         </button>
 
         <div className="flex-1 flex justify-center">

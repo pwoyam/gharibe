@@ -40,6 +40,8 @@ export const translations = {
     strangerLeftDesc: "The other person ended the conversation. Do you want to meet someone new?",
     findNewStranger: "Find New Stranger",
     rateLimited: "Slow down!",
+    you: "You",
+    replyingTo: "Replying to",
   },
   fa: {
     brand: "gharibe",
@@ -82,5 +84,7 @@ export const translations = {
     strangerLeftDesc: "طرف مقابل گفتگو را تمام کرد. می‌خواهی با یک نفر جدید آشنا شوی؟",
     findNewStranger: "پیدا کردن غریبه جدید",
     rateLimited: "کمی صبر کن!",
+    you: "تو",
+    replyingTo: "پاسخ به",
   },
 };

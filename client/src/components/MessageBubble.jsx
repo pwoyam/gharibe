@@ -1,8 +1,10 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reply, Heart } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext";
 
 export default function MessageBubble({ id, text, sender, timestamp, status = "ok", isGrouped = false, replyTo, reactions = [], onReply, onReact }) {
+  const { t } = useLanguage();
   const isSelf = sender === "self";
   const time = new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   
@@ -74,8 +76,8 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
       >
         
         {replyTo && (
-          <div className={`flex flex-col text-xs mb-1 p-2 rounded-xl border-l-4 ${isSelf ? 'bg-ember-100 dark:bg-ember-900/30 border-ember-500 items-end' : 'bg-gray-100 dark:bg-dark-border border-gray-400 items-start'}`}>
-            <span className="font-bold opacity-70 mb-0.5">{replyTo.sender === "self" ? "You" : "Stranger"}</span>
+          <div className={`flex flex-col text-xs mb-1 p-2 rounded-xl border-s-4 ${isSelf ? 'bg-ember-100 dark:bg-ember-900/30 border-ember-500 items-end' : 'bg-gray-100 dark:bg-dark-border border-gray-400 items-start'}`}>
+            <span className="font-bold opacity-70 mb-0.5">{replyTo.sender === "self" ? t.you : t.stranger}</span>
             <span className="opacity-80 line-clamp-2">{replyTo.text}</span>
           </div>
         )}
