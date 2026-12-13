@@ -4,9 +4,10 @@ export function useTheme() {
   const [isDark, setIsDark] = useState(() => {
     try {
       const stored = localStorage.getItem("theme");
+      // اگر کاربر قبلاً انتخابی کرده باشد، همان را اعمال کن
       if (stored) return stored === "dark";
-      // اگر ذخیره نشده بود، پیش‌فرض سیستم را چک کن
-      return window.matchMedia("(prefers-color-scheme: dark)").matches;
+      // در غیر این صورت، همیشه حالت لایت (روشن) پیش‌فرض باشد
+      return false;
     } catch {
       return false;
     }
