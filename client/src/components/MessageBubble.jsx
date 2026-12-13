@@ -10,35 +10,30 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
   const [showHeartAnim, setShowHeartAnim] = useState(false);
   
   const lastTap = useRef(0);
-  const hasReactedRef = useRef(false); // 👈 جلوگیری از ری‌اکشن تکراری
+  const hasReactedRef = useRef(false);
 
-  // تشخیص دابل تپ (دو بار ضربه زدن)
   const handleTap = () => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
-      // دابل تپ شد!
       if (!hasReactedRef.current) {
-        hasReactedRef.current = true; // قفل کردن برای این پیام
+        hasReactedRef.current = true;
         setShowHeartAnim(true);
         setTimeout(() => setShowHeartAnim(false), 800);
         onReact(id, "❤️");
-        
         if ("vibrate" in navigator) navigator.vibrate(20);
       }
     }
     lastTap.current = now;
   };
 
-  // هندل کردن کشیدن به چپ برای ریپلای
   const handleDragEnd = (event, info) => {
-    setSwipeX(0); // برگرداندن به حالت اول
-    if (info.offset.x < -60) { // 👈 شرط تغییر کرد به منفی (کشیدن به چپ)
+    setSwipeX(0); 
+    if (info.offset.x < -60) { 
       onReply({ id, text, sender });
       if ("vibrate" in navigator) navigator.vibrate(20); 
     }
   };
 
-  // گروه‌بندی ری‌اکشن‌ها
   const reactionCounts = reactions.reduce((acc, emoji) => {
     acc[emoji] = (acc[emoji] || 0) + 1;
     return acc;
@@ -47,12 +42,12 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
   return (
     <div className={`flex w-full ${isSelf ? "justify-end" : "justify-start"} ${isGrouped ? "mt-1.5" : "mt-5"} relative`}>
       
-      {/* فلش ریپلای که با کشیدن به چپ ظاهر می‌شود (سمت راست پیام) */}
+      {/* فلش ریپلای */}
       <div className={`absolute top-1/2 -translate-y-1/2 right-2 transition-opacity duration-200 ${swipeX < -30 ? "opacity-100" : "opacity-0"}`}>
         <Reply className="w-5 h-5 text-gray-400" />
       </div>
 
-      {/* انیمیشن قلب هنگام دابل تپ */}
+      {/* انیمیشن قلب */}
       <AnimatePresence>
         {showHeartAnim && (
           <motion.div
@@ -69,15 +64,15 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
 
       <motion.div 
         drag="x"
-        dragConstraints={{ left: -100, right: 0 }} // فقط اجازه کشیدن به چپ را می‌دهیم
+        dragConstraints={{ left: -100, right: 0 }}
         dragElastic={0.2}
+        dragSnapToOrigin={true} /* 👈 این خط باعث می‌شود پیام به جای اولش برگردد */
         onDrag={(e, info) => setSwipeX(info.offset.x)}
         onDragEnd={handleDragEnd}
         onTap={handleTap}
         className={`flex flex-col max-w-[80%] md:max-w-[70%] ${isSelf ? "items-end" : "items-start"} select-none touch-pan-y`}
       >
         
-        {/* بخش ریپلای */}
         {replyTo && (
           <div className={`flex flex-col text-xs mb-1 p-2 rounded-xl border-l-4 ${isSelf ? 'bg-ember-100 dark:bg-ember-900/30 border-ember-500 items-end' : 'bg-gray-100 dark:bg-dark-border border-gray-400 items-start'}`}>
             <span className="font-bold opacity-70 mb-0.5">{replyTo.sender === "self" ? "You" : "Stranger"}</span>
@@ -85,7 +80,6 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
           </div>
         )}
 
-        {/* حباب اصلی پیام */}
         <div
           className={`px-5 py-3 text-[15px] md:text-[16px] leading-relaxed whitespace-pre-wrap break-words rounded-[1.5rem] shadow-sm transition-all duration-300 cursor-pointer ${
             isSelf
@@ -96,7 +90,6 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
           {text}
         </div>
 
-        {/* نمایش ری‌اکشن‌ها */}
         {Object.keys(reactionCounts).length > 0 && (
           <div className={`flex gap-1 mt-1 ${isSelf ? 'mr-2' : 'ml-2'}`}>
             {Object.entries(reactionCounts).map(([emoji, count]) => (
@@ -108,7 +101,6 @@ export default function MessageBubble({ id, text, sender, timestamp, status = "o
           </div>
         )}
 
-        {/* زمان */}
         <span className="text-[10px] font-medium text-gray-400 dark:text-dark-text/40 mt-1.5 mx-2">
           {time}
         </span>
